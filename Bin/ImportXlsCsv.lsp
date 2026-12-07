@@ -440,6 +440,7 @@
 																	))))
 		(action_tile "OpenDemoShapeCsv"		(vl-prin1-to-string '(progn	(GetGui) (OpenDemoShape "csv"))))
 		(action_tile "OpenDemoShapeXls"		(vl-prin1-to-string '(progn	(GetGui) (OpenDemoShape "xls"))))
+
 		
 		(action_tile "cancel"    			(vl-prin1-to-string '(progn (setq *ImportShapeXls* (done_dialog)) (unload_dialog xx) (setq Loop nil))))
 		(action_tile "accept"    			(vl-prin1-to-string '(progn (GetGui) 

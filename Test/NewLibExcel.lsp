@@ -1,3 +1,13 @@
+(defun SetExcelValue ()
+	(setq ProcessExcelActive$ 	nil
+		  MyXL$ 				nil 
+		  MyBook$ 				nil 
+		  MySheet$ 				nil 
+		  MySheets$ 			nil 
+		  MyCell$ 				nil
+	)
+)
+;
 (defun IsProcessExcelActive (/ obj)
 	(setq obj (vlax-get-object "Excel.Application"))
 	(if obj
@@ -55,6 +65,66 @@
 	(if (and MyXL$     (= (type MyXL$)     'VLA-OBJECT)) (vlax-release-object MyXL$))
 	(SetExcelValue)
 	(gc)
+)
+;
+(defun GetListSheet (/ itm)
+	(setq MySheets$ nil)
+	(vlax-for itm (vlax-get-property MyBook$ "Sheets")
+		(setq MySheets$ (cons (vlax-get-property itm "Name") MySheets$))
+	)
+	(setq MySheets$ (reverse MySheets$))
+)
+;
+(defun ActiveSheet (Sheet)
+	(if Sheet
+		(progn
+			(setq MySheet$ (vl-catch-all-apply 'vlax-get-property (list (vlax-get-property MyBook$ "Sheets") "Item" Sheet)))
+			(if (not (vl-catch-all-error-p MySheet$))
+				(vlax-invoke-method MySheet$ "Activate")
+				(setq MySheet$ nil)
+			)
+		)
+		(setq MySheet$ nil)
+	)
+)
+;
+(defun UseSheet (Name)
+	(if (member Name (GetListSheet))
+		(ActiveSheet Name)
+		(AddSheet Name)
+	)
+	MySheet$
+)
+;
+(defun AddSheet (Name / Sheets Last res)
+	(if MyBook$
+		(progn
+			(setq Sheets (vlax-get-property MyBook$ 'Sheets))
+			(setq Last   (vlax-get-property Sheets 'Item (vlax-get-property Sheets 'Count)))
+			;; Add(Before, After): inserisco dopo l'ultimo foglio
+			(setq res (vl-catch-all-apply 'vlax-invoke-method (list Sheets 'Add :vlax-missing Last)))
+			(if (vl-catch-all-error-p res)
+				(progn 
+					(princ (strcat "\nErrore AddSheet: " (vl-catch-all-error-message res))) 
+					nil
+				)
+				(progn
+					(setq MySheet$ res)            ; il nuovo foglio diventa quello attivo
+					(if Name (RenameSheet Name))
+					MySheet$
+				)
+			)
+		)
+	)
+)
+;
+(defun RenameSheet (NewName)
+	(if (and MySheet$ NewName)
+		(not (vl-catch-all-error-p
+			 (vl-catch-all-apply 'vlax-put-property
+             (list MySheet$ 'Name NewName)))
+		)
+	)
 )
 ;
 (defun GetCell (Cell / MyRange val)
@@ -226,40 +296,6 @@
 	Rtn
 )
 ;
-(defun Test (/ ExcelFile res)
-  (setq ExcelFile "C:\\Users\\adl20\\Desktop\\EasyCutNesting Beta\\Test\\MergeInfo.xlsx")
-  (if (findfile ExcelFile)
-    (progn
-      (OpenExcel ExcelFile)
-      (if MyBook$
-        (progn
-          (setq res
-            (vl-catch-all-apply
-              '(lambda ()
-                 (if (member "Foglio1" (GetListSheet))
-                   (progn
-                     (ActiveSheet "Foglio1")
-					 (setq Tabella (ReadColumns '("A" "B" "C") '("STR" "STR" "STR") 1))
-                     ;(GetCell "B4")
-                     ;(PrintExcelValue)
-                   )
-                   (princ "\nFoglio1 non trovato.")
-                 )
-               )
-            )
-          )
-          (if (vl-catch-all-error-p res)
-            (princ (strcat "\nErrore: " (vl-catch-all-error-message res)))
-          )
-          (CloseExcel)
-        )
-      )
-    )
-    (princ "\nFile non trovato.")
-  )
-  (princ)
-)
-;
 (defun ReadTabExcel (FileXls Sheet LstColumns TypeValue / res Tabella)
 	(if (and FileXls (findfile FileXls) Sheet)
 		(progn
@@ -292,12 +328,164 @@
 	Tabella
 )
 ;
+(defun NewExcel (/ res)
+	;; Crea un nuovo workbook (invisibile) con un foglio attivo.
+	;; Ritorna MyBook$ oppure nil.
+	(SetExcelValue)
+	(setq ProcessExcelActive$ (IsProcessExcelActive))
+	(setq MyXL$ (vlax-get-or-create-object "Excel.Application"))
+	(if MyXL$
+		(progn
+			(setq VisibleProcess$ (vlax-get-property MyXL$ 'Visible))
+			(setq AlertProcess$   (vlax-get-property MyXL$ 'DisplayAlerts))
+			(vlax-put-property MyXL$ 'Visible       :vlax-false)
+			(vlax-put-property MyXL$ 'DisplayAlerts :vlax-false)
+			(setq res (vl-catch-all-apply
+						'vlax-invoke-method
+						(list (vlax-get-property MyXL$ "WorkBooks") "Add"))
+			)
+			(if (vl-catch-all-error-p res)
+				(progn
+					(princ (strcat "\nErrore creazione: " (vl-catch-all-error-message res)))
+					(CloseExcel)
+					nil
+				)
+				(progn
+					(setq MyBook$  res)
+					(setq MySheet$ (vlax-get-property MyBook$ "ActiveSheet"))
+					MyBook$
+				)
+			)
+		)
+	)
+)
+;
+(defun SetCell (Cell Val / Rng)
+	; Scrivere una cella
+	(if (and Cell MySheet$)
+		(progn
+			(setq Rng (vlax-get-property MySheet$ 'Range Cell))
+			(vlax-put-property Rng 'Value2 (if Val Val ""))
+			(vlax-release-object Rng)
+			T
+		)
+	)
+)
+;
+(defun SetTable (StartCell Tabella / nRow nCol arr i j r v Rng)
+	;
+	;  Scrive Tabella a partire dalla cella 
+	;  StartCell   "A1"
+	;  Tabella    '(("Order" "Phase" "Name" "Qty" "Tk" "Mat")
+    ;               ("ORD01" "F1"    "P001" 10     8.0  "S355")
+    ;               ("ORD01" "F1"    "P002" 4      12.0 "S275")
+    ;               ("ORD02" "F2"    "P003" 25     6.0  nil))
+
+	(if (and Tabella MySheet$)
+		(progn
+			(setq nRow (length Tabella)
+				  nCol (apply 'max (mapcar 'length Tabella)))
+			;; array 2D di variant: indici 0..n-1
+			(setq arr (vlax-make-safearray vlax-vbVariant
+					  (cons 0 (1- nRow)) (cons 0 (1- nCol))))
+			(setq i 0)
+			(foreach r Tabella
+				(setq j 0)
+				(foreach v r
+					(vlax-safearray-put-element arr i j
+						(cond
+							((null v)           "")
+							((numberp v)        (float v))
+							((= (type v) 'STR)  v)
+							(T                  (vl-princ-to-string v))
+						)
+					)
+					(setq j (1+ j))
+				)
+				(setq i (1+ i))
+			)
+			;; intervallo di destinazione: dalla cella di partenza, nRow x nCol
+			(setq Rng (vlax-get-property MySheet$ 'Range StartCell))
+			(setq Rng (vlax-get-property Rng 'Resize nRow nCol))
+			(vlax-put-property Rng 'Value2 arr)
+			(vlax-release-object Rng)
+			T
+		)
+	)
+)
+;
+(defun SaveExcelAs (FileName / res)
+	(if (and MyBook$ FileName)
+		(progn
+			(if (findfile FileName) (vl-file-delete FileName))
+			(setq res (vl-catch-all-apply 'vla-SaveAs
+					(list MyBook$ FileName 51 nil nil nil nil nil nil nil nil nil nil))
+			)
+			(if (vl-catch-all-error-p res)
+				(progn
+					(princ (strcat "\nErrore salvataggio: " (vl-catch-all-error-message res)))
+					nil
+				)
+				T
+			)
+		)
+	)
+)
+;
+(defun SetAlign (Range Horiz Vert / Rng)
+	;; Allinea un intervallo (es. "A1:F20", "A:A", "B2").
+	;; Horiz / Vert: costanti Excel oppure nil per non modificare.
+	(if (and Range MySheet$)
+		(progn
+			(setq Rng (vlax-get-property MySheet$ 'Range Range))
+			(if Horiz (vlax-put-property Rng 'HorizontalAlignment Horiz))
+			(if Vert  (vlax-put-property Rng 'VerticalAlignment   Vert))
+			(vlax-release-object Rng)
+			T
+		)
+	)
+)
+
+;
+(defun AlignTable (StartCell Tabella Horiz Vert / Rng nRow nCol)
+	;; Centra l'area occupata da Tabella scritta a partire da StartCell
+	(if (and Tabella MySheet$)
+		(progn
+			(setq nRow (length Tabella)
+				  nCol (apply 'max (mapcar 'length Tabella))
+			)
+			(setq Rng (vlax-get-property MySheet$ 'Range StartCell))
+			(setq Rng (vlax-get-property Rng 'Resize nRow nCol))
+			(if Horiz (vlax-put-property Rng 'HorizontalAlignment Horiz))
+			(if Vert  (vlax-put-property Rng 'VerticalAlignment   Vert))
+			(vlax-release-object Rng)
+			T
+		)
+	)
+)
+
+;
+(defun SetBold (Range / Rng)
+	;; Grassetto su un intervallo (es. riga di intestazione)
+	(setq Rng (vlax-get-property MySheet$ 'Range Range))
+	(vlax-put-property (vlax-get-property Rng 'Font) 'Bold :vlax-true)
+	(vlax-release-object Rng)
+)
+;
+(defun AutoFitColumns (Range / Rng)
+	;; Larghezza colonne adattata al contenuto
+	(setq Rng (vlax-get-property MySheet$ 'Range Range))
+	(vlax-invoke-method (vlax-get-property Rng 'Columns) 'AutoFit)
+	(vlax-release-object Rng)
+)
+;
+; =================  FUNZIONI PUBBLICHE  =======================
+;
 (defun UpDateQuantityImportDxf (FileXls Sheet LstColumns TypeValue / CheckUniqValue BuildTab
 																	 Tab NewTab SselBom LstBom itm obj
 																	 NameShape Record Order Phase Qta Tk Mat)
 
 	; es (UpDateQuantityImportDxf "C:\\Users\\adl20\\Desktop\\EasyCutNesting Beta\\Test\\MergeInfo.xlsx" "Foglio1" '("A" "B" "C" "D" "E" "F") '("STR" "STR" "STR" "INT" "REAL" "STR"))
-
 	; LstColumns	TypeValue
 	; A Order		Str
 	; B Phase		Str
@@ -382,13 +570,9 @@
 		(princ "\nTabella vuota o nomi duplicati: aggiornamento annullato.")
 	)
 	(princ)
-)	
-;(setq tab (ReadTabExcel "C:\\Users\\adl20\\Desktop\\EasyCutNesting Beta\\Test\\MergeInfo.xlsx" 
-;						 "Foglio1" 
-;						 '("A" "B" "C" "D" "E" "F") 
-;						 '("STR" "STR" "STR" "INT" "REAL" "STR")))
-;(ShowTable Tab '("Order" "Phase" "Name" "Qty" "Tk" "Mat"))
-
+)
+;
+;
 (defun ShowTable (Tabella Titoli / ValToStr
 								   fn f id Rows Widths Pos Tabs w r c s)
 
@@ -439,7 +623,11 @@
 	(setq f  (open fn "w"))
 	(write-line "tabxls : dialog { label = \"Dati letti da Excel\";" f)
 	(write-line
-		(strcat ": list_box { key = \"lst\"; fixed_width_font = true; height = 20; width = "
+		;(strcat ": list_box { key = \"lst\"; fixed_width_font = true; height = 20; width = "
+        ;    (itoa (min 140 (+ Pos 4)))
+        ;    "; tabs = \"" Tabs "\"; }"
+		;)
+		(strcat ": list_box { key = \"lst\"; height = 20; width = "
             (itoa (min 140 (+ Pos 4)))
             "; tabs = \"" Tabs "\"; }"
 		)
@@ -467,4 +655,199 @@
 	(vl-file-delete fn)
 	(princ)
 )	
-;	
+;
+;
+(defun DrawTable (Tabella Titoli Titolo TxtH / ValToStr
+											   pt doc spc tbl Rows nCol nRow
+											   Widths r c i j s)
+
+
+
+	;; Inserisce una tabella AutoCAD con i dati letti da Excel.
+	;; Tabella: lista di righe | Titoli: lista di intestazioni (o nil)
+	;; Titolo: testo della riga titolo | TxtH: altezza testo (es. 2.5)
+	;; Ritorna l'oggetto tabella (VLA) oppure nil se annullato.
+	(defun ValToStr (v)
+		;; Converte qualsiasi valore in stringa (nil -> "")
+		(cond
+			((null v)
+				""
+			)
+			((= (type v) 'REAL)
+				(rtos v 2 4)
+			)
+			((= (type v) 'INT)   
+				(itoa v)
+			)
+			((= (type v) 'STR)
+				v
+			)
+			(T
+				(vl-princ-to-string v)
+			)
+		)
+	)
+	;
+	;
+	; Main
+	;
+	(if (and Tabella (setq pt (getpoint "\nPunto di inserimento tabella: ")))
+		(progn
+			(if (null TxtH) (setq TxtH 2.5))
+			(setq Rows (mapcar '(lambda (r) (mapcar 'ValToStr r)) Tabella))
+			(setq nCol (length (car Rows)))
+			;; intestazioni: se mancano, genero "Col 1", "Col 2", ...
+			(if (null Titoli)
+				(progn
+					(setq i 0)
+					(repeat nCol
+						(setq i (1+ i))
+						(setq Titoli (append Titoli (list (strcat "Col " (itoa i)))))
+					)
+				)
+			)
+			;; riga 0 = titolo, riga 1 = intestazioni, poi i dati
+			(setq nRow (+ 2 (length Rows)))
+
+			;; larghezza massima di ogni colonna (in caratteri)
+			(setq Widths (mapcar 'strlen Titoli))
+			(foreach r Rows
+				(setq Widths (mapcar '(lambda (w s) (max w (strlen s))) Widths r))
+			)
+
+			(setq doc (vla-get-ActiveDocument (vlax-get-acad-object)))
+			(setq spc (if (= 1 (getvar "TILEMODE"))
+							(vla-get-ModelSpace doc)
+							(vla-get-PaperSpace doc)))
+			(setq tbl (vla-AddTable spc (vlax-3d-point pt) nRow nCol (* TxtH 2.0) 20.0))
+
+			;; evita il ridisegno a ogni scrittura (molto più veloce)
+			(vla-put-RegenerateTableSuppressed tbl :vlax-true)
+
+			;; altezza testo per tipo di riga: 1 = dati, 2 = titolo, 4 = intestazione
+			(vla-SetTextHeight tbl 1 TxtH)
+			(vla-SetTextHeight tbl 2 (* TxtH 1.4))
+			(vla-SetTextHeight tbl 4 TxtH)
+
+			;; larghezza colonne
+			(setq j 0)
+			(foreach w Widths
+				(vla-SetColumnWidth tbl j (+ (* w TxtH 0.85) (* TxtH 2.0)))
+				(setq j (1+ j))
+			)
+
+			;; titolo
+			(vla-SetText tbl 0 0 (if Titolo Titolo "Dati Excel"))
+
+			;; intestazioni
+			(setq j 0)
+			(foreach c Titoli
+				(vla-SetText tbl 1 j c)
+				(setq j (1+ j))
+			)
+
+			;; dati
+			(setq i 2)
+			(foreach r Rows
+				(setq j 0)
+				(foreach c r
+					(vla-SetText tbl i j c)
+					(setq j (1+ j))
+				)
+				(setq i (1+ i))
+			)
+
+			(vla-put-RegenerateTableSuppressed tbl :vlax-false)
+			(vla-Update tbl)
+			tbl
+		)
+	)
+)
+;
+; =================  TEST ===============
+;
+(defun TestShow (/ Tab)
+
+	(if (setq Tab (ReadTabExcel "C:\\Users\\adl20\\Desktop\\EasyCutNesting Beta\\Test\\MergeInfo.xlsx" 
+								"Foglio1" 
+								'("A" "B" "C" "D" "E" "F") 
+								'("STR" "STR" "STR" "INT" "REAL" "STR")))
+		(ShowTable Tab '("Order" "Phase" "Name" "Qty" "Tk" "Mat"))
+	)
+)
+;
+;
+(defun TestDrawTable (/ Tab)
+	(if (setq Tab (ReadTabExcel "C:\\Users\\adl20\\Desktop\\EasyCutNesting Beta\\Test\\MergeInfo.xlsx" 
+						        "Foglio1" 
+								'("A" "B" "C" "D" "E" "F") 
+								'("STR" "STR" "STR" "INT" "REAL" "STR"))
+		)
+		(DrawTable Tab '("Order" "Phase" "Name" "Qty" "Tk" "Mat") "Ordini importati" 2.5)
+	)
+)
+;
+;
+(defun TestExport (/ Tab ok)
+	
+	(setq Tab '(("Commessa" "Fase" "Nome" "Quantita" "Lunghezza" "Larghezza" "Spessore" "Materiale")
+				("ORD01"     "F1"  "P001"     5        1250.5       25.4         1.0       "S355")
+				("ORD01"     "F1"  "100"      4        125.5       125.4         2.0       "S255")
+				("ORD01"     "F1"  "P002"     3        150.5       325.0         1.2       "AISI316")
+				("ORD01"     "F1"  "125"      2        500.0       456           3.5       "FE510")
+			)
+	)
+	(if (NewExcel)
+		(progn
+			(vl-catch-all-apply
+					'(lambda ()
+							(RenameSheet "Test")
+							(SetTable "A1" Tab)
+							(AlignTable "A1" Tab -4108 -4108)
+							(SetBold "A1:H1")
+							(AutoFitColumns "A:H")
+							(setq ok (SaveExcelAs (strcat (getvar "MYDOCUMENTSPREFIX") "\\TestExport.xlsx")))
+					)
+			)
+			(CloseExcel)
+			(if ok (princ "\nFile creato.") (princ "\nFile non creato."))
+		)
+	)
+	(princ)
+)
+;
+;
+(defun TestReadFile (/ ExcelFile res)
+  (setq ExcelFile "C:\\Users\\adl20\\Desktop\\EasyCutNesting Beta\\Test\\MergeInfo.xlsx")
+  (if (findfile ExcelFile)
+    (progn
+      (OpenExcel ExcelFile)
+      (if MyBook$
+        (progn
+          (setq res
+            (vl-catch-all-apply
+              '(lambda ()
+                 (if (member "Foglio1" (GetListSheet))
+                   (progn
+                     (ActiveSheet "Foglio1")
+					 (setq Tabella (ReadColumns '("A" "B" "C") '("STR" "STR" "STR") 1))
+                     ;(GetCell "B4")
+                     ;(PrintExcelValue)
+                   )
+                   (princ "\nFoglio1 non trovato.")
+                 )
+               )
+            )
+          )
+          (if (vl-catch-all-error-p res)
+            (princ (strcat "\nErrore: " (vl-catch-all-error-message res)))
+          )
+          (CloseExcel)
+        )
+      )
+    )
+    (princ "\nFile non trovato.")
+  )
+  (princ)
+)
+
