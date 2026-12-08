@@ -61,7 +61,7 @@
 								 xx Loop FileImport ImportShape LstDataShepe
 								 <LstSheet> <LstOrder> <LstPhase> <LstMark> <LstQuantity> <LstLength> <LstWidth> <LstThick> <LstMaterial>
 								 <LstSeparator> <Separator> <LstColl> <LstCol2> <LstCol3> <LstCol4> <LstCol5> <LstCol6> <LstCol7> <LstCol8>
-								 <LstColumnSeekXls> <LstColumnSeekCsv> <SheetBook> <LstNAXls> <LstNACsv>)
+								 <LstColumnSeekXls> <LstColumnSeekCsv> <SheetBook> <LstNAXls> <LstNACsv> FileDemo)
 
 
 	(defun GetFileImport (/ Ext FileImport)
@@ -92,7 +92,6 @@
 		)
 	)
 	;
-	;
 	(defun PutGui (/ LastTime)
 
 	
@@ -116,22 +115,22 @@
 
 		(if (or (not ValSheetImportShape$) (= ValSheetImportShape$ ""))		(setq ValSheetImportShape$ "0"))
 		(if (not ValOrderImportShape$)		(setq ValOrderImportShape$		"0"))
-		(if (not ValPhaseImportShape$)		(setq ValPhaseImportShape$		"0"))
-		(if (not ValMarkImportShape$)		(setq ValMarkImportShape$		"0"))
-		(if (not ValQuantityImportShape$)	(setq ValQuantityImportShape$	"0"))
-		(if (not ValLengthImportShape$)		(setq ValLengthImportShape$		"0"))
-		(if (not ValWidthImportShape$)		(setq ValWidthImportShape$		"0"))
-		(if (not ValThickImportShape$)		(setq ValThickImportShape$		"0"))
-		(if (not ValMaterialImportShape$)	(setq ValMaterialImportShape$	"0"))
+		(if (not ValPhaseImportShape$)		(setq ValPhaseImportShape$		"1"))
+		(if (not ValMarkImportShape$)		(setq ValMarkImportShape$		"2"))
+		(if (not ValQuantityImportShape$)	(setq ValQuantityImportShape$	"3"))
+		(if (not ValLengthImportShape$)		(setq ValLengthImportShape$		"4"))
+		(if (not ValWidthImportShape$)		(setq ValWidthImportShape$		"5"))
+		(if (not ValThickImportShape$)		(setq ValThickImportShape$		"6"))
+		(if (not ValMaterialImportShape$)	(setq ValMaterialImportShape$	"7"))
 		(if (not ValSeparatorImportShape$)	(setq ValSeparatorImportShape$	"0"))
 		(if (not ValCol1ImportShape$)		(setq ValCol1ImportShape$		"0"))
-		(if (not ValCol2ImportShape$)		(setq ValCol2ImportShape$		"0"))
-		(if (not ValCol3ImportShape$)		(setq ValCol3ImportShape$		"0"))
-		(if (not ValCol4ImportShape$)		(setq ValCol4ImportShape$		"0"))
-		(if (not ValCol5ImportShape$)		(setq ValCol5ImportShape$		"0"))
-		(if (not ValCol6ImportShape$)		(setq ValCol6ImportShape$		"0"))
-		(if (not ValCol7ImportShape$)		(setq ValCol7ImportShape$		"0"))
-		(if (not ValCol8ImportShape$)		(setq ValCol8ImportShape$		"0"))
+		(if (not ValCol2ImportShape$)		(setq ValCol2ImportShape$		"1"))
+		(if (not ValCol3ImportShape$)		(setq ValCol3ImportShape$		"2"))
+		(if (not ValCol4ImportShape$)		(setq ValCol4ImportShape$		"3"))
+		(if (not ValCol5ImportShape$)		(setq ValCol5ImportShape$		"4"))
+		(if (not ValCol6ImportShape$)		(setq ValCol6ImportShape$		"5"))
+		(if (not ValCol7ImportShape$)		(setq ValCol7ImportShape$		"6"))
+		(if (not ValCol8ImportShape$)		(setq ValCol8ImportShape$		"7"))
 		
 		;(cond 
 		;	((= TypeFileToImportShape$ "1")
@@ -214,7 +213,6 @@
 		;(alert (strcat "uscita PutGui " ValSheetImportShape$))
 	)
 	;
-	;
 	(defun PutGuiInfo ()
 	
 		(princ "\nTypeFileToImportShape$   ")   (princ TypeFileToImportShape$)
@@ -251,7 +249,6 @@
 		(princ "\n<LstNAXls>               ")	(princ <LstNAXls>)
 		(princ "\n<LstNACsv>               ")	(princ <LstNACsv>) 
 	)
-	;
 	;
 	(defun GetGui ()
 	
@@ -312,7 +309,6 @@
 		(setq <LstNACsv>  (list ValOrderNACsv$ ValPhaseNACsv$ ValMatNACsv$))
 	)
 	;
-	;
 	(defun GetSheetsXls (/ LstSheet)
 		(setq LstSheet$ nil)
 		;(princ"\nTypeFileToImportShape$")  (princ TypeFileToImportShape$)
@@ -336,7 +332,6 @@
 		;)
 		LstSheet$
 	)
-	;
 	;
 	(defun OpenDemoShape (TypeFile / Path FileData)
 	
@@ -386,26 +381,128 @@
 		)
 	)
 	;
+	(defun MakeDemoShape (ExtFile / IsFileOpenInExcel
+									Tab Path FileName Ok Reg res Rng)
+	
+		(defun IsFileOpenInExcel (FileName / lst)
+			(setq lst (mapcar 'strcase (GetOpenWorkbooks)))
+			(if (member (strcase FileName) lst) T nil)
+		)		
+		;
+		; Main
+		;
+		(setq Tab '(("Commessa" "Fase" "Nome" "Quantita" "Lunghezza" "Larghezza" "Spessore" "Materiale")
+					("ORD01" "F1" "P001" 5 1250.5 25.4  1.0 "S355")
+					("ORD01" "F1" "100"  4 125.5  125.4 2.0 "S255")
+					("ORD01" "F1" "P002" 3 150.5  325.0 1.2 "AISI316")
+					("ORD01" "F1" "125"  2 500.0  456   3.5 "FE510")))
+		
+		;; normalizza l'estensione: ".xlsx" -> "xlsx"
+		(if (= (substr ExtFile 1 1) ".") (setq ExtFile (substr ExtFile 2)))
+		(setq Reg (vl-registry-read EasyCutRegistryPath$ "PathInstaller"))
+		
+		
+		(if (null Reg)
+			(princ "\nPercorso installazione non trovato nel registro.")
+			(progn
+				(setq Path (strcat Reg "\\Example\\NestingXls"))
+				;; crea le cartelle se mancano
+				(if (not (vl-file-directory-p (strcat Reg "\\Example"))) (vl-mkdir (strcat Reg "\\Example")))
+				(if (not (vl-file-directory-p Path)) 					 (vl-mkdir Path))
+				(setq FileName (strcat Path "\\ExampleShape." ExtFile))
+				
+				(if (IsFileOpenInExcel FileName)
+					(LM:popup "avvertimento" "Il file e' gia' aperto \n per proseguire devi chiuderlo " (+ 0 16 4096))
+					
+					(if (NewExcel)
+						(progn
+							(setq res
+								(vl-catch-all-apply
+									'(lambda ()
+										(RenameSheet "Test")
+										;; colonna Nome (C) come testo, PRIMA di scrivere
+										(setq Rng (vlax-get-property MySheet$ 'Range "C:C"))
+										(vlax-put-property Rng 'NumberFormat "@")
+										(vlax-release-object Rng)
+										(SetTable "A1" Tab)
+										(AlignTable "A1" Tab -4108 -4108)
+										(SetBold "A1:H1")
+										(AutoFitColumns "A:H")
+										(setq Ok (SaveExcelAs FileName))
+									)	
+								)
+							)
+							(if (vl-catch-all-error-p res) (princ (strcat "\nErrore: " (vl-catch-all-error-message res))))
+							(CloseExcel)
+							(if (null Ok) (princ "\nFile non creato."))
+						)
+					)
+				)
+			)
+		)
+		;
+		;
+		;
+		(if Ok 
+			(progn
+				(cond 
+					((= ExtFile "csv")
+						(setq FileToImportShapeCsv$ FileName)
+						(set_tile "FileSelectShapeCsv" FileToImportShapeCsv$)
+						(vl-registry-write EasyCutRegistryPath$ "PathSearch" (vl-filename-directory  FileToImportShapeCsv$))
+						(set_tile   "Separator" "0")
+						(set_tile   "Col1" 		"0")
+						(set_tile   "Col2" 		"1")
+						(set_tile   "Col3" 		"2")
+						(set_tile   "Col4" 		"3")
+						(set_tile   "Col5" 		"4")
+						(set_tile   "Col6" 		"5")
+						(set_tile   "Col7" 		"6")
+						(set_tile   "Col8" 		"7")
+					)
+					((or (= ExtFile "xlsx") (= ExtFile "xls"))
+							(setq FileToImportShapeXls$ FileName)
+							(set_tile "FileSelectShapeXls" FileToImportShapeXls$)
+							(setq <LstSheet> (GetSheetsXls))
+							(setq LastTimeFileToImportShapeXls$ (GetFileLastModified FileToImportShapeXls$))
+							(vl-registry-write EasyCutRegistryPath$ "PathSearch" (vl-filename-directory  FileToImportShapeXls$))
+							(start_list "ListSheet")(mapcar 'add_list <LstSheet>) (end_list)
+							(set_tile   "ListSheet" "0")
+							(set_tile   "Order" 	"0")
+							(set_tile   "Phase" 	"1")
+							(set_tile   "Mark"		"2")
+							(set_tile   "Quantity" 	"3")
+							(set_tile   "Length" 	"4")
+							(set_tile   "Width" 	"5")
+							(set_tile   "Thick" 	"6")
+							(set_tile   "Material" 	"7")
+					)
+				)
+				FileName
+			)
+		)
+	)	
+	;
 	; Main
 	;
-	(setq <LstOrder>	 '("N.D." "A" "B" "C" "D" "E" "F" "G" "H" "I" "J" "K" "L" "M" "N" "O" "P" "Q" "R" "S" "T" "U" "V" "W" "X" "Y" "Z"))
-	(setq <LstPhase>	 '("N.D." "A" "B" "C" "D" "E" "F" "G" "H" "I" "J" "K" "L" "M" "N" "O" "P" "Q" "R" "S" "T" "U" "V" "W" "X" "Y" "Z"))
+	(setq <LstOrder>	 '("A" "B" "C" "D" "E" "F" "G" "H" "I" "J" "K" "L" "M" "N" "O" "P" "Q" "R" "S" "T" "U" "V" "W" "X" "Y" "Z"))
+	(setq <LstPhase>	 '("A" "B" "C" "D" "E" "F" "G" "H" "I" "J" "K" "L" "M" "N" "O" "P" "Q" "R" "S" "T" "U" "V" "W" "X" "Y" "Z"))
 	(setq <LstMark>		 '("A" "B" "C" "D" "E" "F" "G" "H" "I" "J" "K" "L" "M" "N" "O" "P" "Q" "R" "S" "T" "U" "V" "W" "X" "Y" "Z"))
 	(setq <LstQuantity>	 '("A" "B" "C" "D" "E" "F" "G" "H" "I" "J" "K" "L" "M" "N" "O" "P" "Q" "R" "S" "T" "U" "V" "W" "X" "Y" "Z"))
 	(setq <LstLength>	 '("A" "B" "C" "D" "E" "F" "G" "H" "I" "J" "K" "L" "M" "N" "O" "P" "Q" "R" "S" "T" "U" "V" "W" "X" "Y" "Z"))
 	(setq <LstWidth>	 '("A" "B" "C" "D" "E" "F" "G" "H" "I" "J" "K" "L" "M" "N" "O" "P" "Q" "R" "S" "T" "U" "V" "W" "X" "Y" "Z"))
 	(setq <LstThick>	 '("A" "B" "C" "D" "E" "F" "G" "H" "I" "J" "K" "L" "M" "N" "O" "P" "Q" "R" "S" "T" "U" "V" "W" "X" "Y" "Z"))
-	(setq <LstMaterial>	 '("N.D." "A" "B" "C" "D" "E" "F" "G" "H" "I" "J" "K" "L" "M" "N" "O" "P" "Q" "R" "S" "T" "U" "V" "W" "X" "Y" "Z"))
+	(setq <LstMaterial>	 '("A" "B" "C" "D" "E" "F" "G" "H" "I" "J" "K" "L" "M" "N" "O" "P" "Q" "R" "S" "T" "U" "V" "W" "X" "Y" "Z"))
 
 	(setq <LstSeparator> '(";" "," "|"))
-	(setq <LstColl>		 '("N.D." "1" "2" "3" "4" "5" "6" "7" "8" "9" "10" "11" "12" "13" "14" "15" "16" "17" "18" "19" "20" "21" "22" "23" "24" "25" "26"))
-	(setq <LstCol2>		 '("N.D." "1" "2" "3" "4" "5" "6" "7" "8" "9" "10" "11" "12" "13" "14" "15" "16" "17" "18" "19" "20" "21" "22" "23" "24" "25" "26"))
+	(setq <LstColl>		 '("1" "2" "3" "4" "5" "6" "7" "8" "9" "10" "11" "12" "13" "14" "15" "16" "17" "18" "19" "20" "21" "22" "23" "24" "25" "26"))
+	(setq <LstCol2>		 '("1" "2" "3" "4" "5" "6" "7" "8" "9" "10" "11" "12" "13" "14" "15" "16" "17" "18" "19" "20" "21" "22" "23" "24" "25" "26"))
 	(setq <LstCol3>		 '("1" "2" "3" "4" "5" "6" "7" "8" "9" "10" "11" "12" "13" "14" "15" "16" "17" "18" "19" "20" "21" "22" "23" "24" "25" "26"))
 	(setq <LstCol4>		 '("1" "2" "3" "4" "5" "6" "7" "8" "9" "10" "11" "12" "13" "14" "15" "16" "17" "18" "19" "20" "21" "22" "23" "24" "25" "26"))
 	(setq <LstCol5>		 '("1" "2" "3" "4" "5" "6" "7" "8" "9" "10" "11" "12" "13" "14" "15" "16" "17" "18" "19" "20" "21" "22" "23" "24" "25" "26"))
 	(setq <LstCol6>		 '("1" "2" "3" "4" "5" "6" "7" "8" "9" "10" "11" "12" "13" "14" "15" "16" "17" "18" "19" "20" "21" "22" "23" "24" "25" "26"))
 	(setq <LstCol7>		 '("1" "2" "3" "4" "5" "6" "7" "8" "9" "10" "11" "12" "13" "14" "15" "16" "17" "18" "19" "20" "21" "22" "23" "24" "25" "26"))
-	(setq <LstCol8>		 '("N.D." "1" "2" "3" "4" "5" "6" "7" "8" "9" "10" "11" "12" "13" "14" "15" "16" "17" "18" "19" "20" "21" "22" "23" "24" "25" "26"))
+	(setq <LstCol8>		 '("1" "2" "3" "4" "5" "6" "7" "8" "9" "10" "11" "12" "13" "14" "15" "16" "17" "18" "19" "20" "21" "22" "23" "24" "25" "26"))
 	
 	(setq xx (load_dialog (strcat GuiPathEasyCut$ "geocut.dcl")))
 
@@ -438,11 +535,31 @@
 																		)
 																		(LM:popup "avvertimento" "Definire il file" (+ 0 48 4096))
 																	))))
-		(action_tile "OpenDemoShapeCsv"		(vl-prin1-to-string '(progn	(GetGui) (OpenDemoShape "csv"))))
-		(action_tile "OpenDemoShapeXls"		(vl-prin1-to-string '(progn	(GetGui) (OpenDemoShape "xls"))))
+		;(action_tile "OpenDemoShapeCsv"		(vl-prin1-to-string '(progn	(GetGui) (OpenDemoShape "csv"))))
+		;(action_tile "OpenDemoShapeXls"		(vl-prin1-to-string '(progn	(GetGui) (OpenDemoShape "xls"))))
+
+		(action_tile "OpenDemoShapeXls"		(vl-prin1-to-string '(progn 
+																	(if (setq FileDemo (MakeDemoShape "xlsx"))
+																		(progn 
+																			(GetGui)
+																			(LM:Open FileDemo)
+																		)
+																		(LM:popup "avvertimento" "Il file non trovato" (+ 0 48 4096))
+																	)
+																)))
+		(action_tile "OpenDemoShapeCsv"		(vl-prin1-to-string '(progn	(GetGui) 
+																	(if (setq FileDemo (MakeDemoShape "csv"))
+																		(progn
+																			(GetGui)
+																			(EasyCutViewer FileDemo)
+																		)
+																		(LM:popup "avvertimento" "Il file non trovato" (+ 0 48 4096))
+																	)
+																)))
+
 
 		
-		(action_tile "cancel"    			(vl-prin1-to-string '(progn (setq *ImportShapeXls* (done_dialog)) (unload_dialog xx) (setq Loop nil))))
+		(action_tile "cancel"    			(vl-prin1-to-string '(progn (GetGui) (setq *ImportShapeXls* (done_dialog)) (unload_dialog xx) (setq Loop nil))))
 		(action_tile "accept"    			(vl-prin1-to-string '(progn (GetGui) 
 																	(setq ImportShape T)
 																	(setq *ImportShapeXls* (done_dialog)) 
@@ -827,9 +944,9 @@
 															(nth 1  itm) 				;->  IdPhase
 															(nth 2  itm) 				;->  IdIdentification
 															(nth 3  itm) 				;->  IdQuantity
+															(nth 4  itm)				;->  IdLength
+															(nth 5  itm)				;->  IdHeigth
 															(nth 6  itm)				;->  IdThickness
-															(nth 4  itm)				;->  IdHeigth
-															(nth 5  itm)				;->  IdLength
 															(strcase (nth 7  itm)) 		;->  IdQuality
 															(today)))))
 			)
@@ -844,9 +961,9 @@
 									(testo_a_sinistra "Phase" 			(cadr Ncar))
 									(testo_a_sinistra "Name"		 	(cadr Ncar))
 									(testo_a_sinistra "Qta."			(cadr Ncar))
-									(testo_a_sinistra "Thick."			(cadr Ncar))
-									(testo_a_sinistra "Heigth" 			(cadr Ncar))
 									(testo_a_sinistra "Length" 			(cadr Ncar))
+									(testo_a_sinistra "Heigth" 			(cadr Ncar))
+									(testo_a_sinistra "Thick."			(cadr Ncar))
 									(testo_a_sinistra "Mat." 			(cadr Ncar))
 									(testo_a_sinistra "Date" 			(cadr Ncar))
 									"\n") Stream)
@@ -880,9 +997,9 @@
 															(nth 1  itm) 			;->  IdPhase
 															(nth 2  itm) 			;->  IdIdentification
 															(nth 3  itm) 			;->  IdQuantity
+															(nth 4  itm) 			;->  IdLength
+															(nth 5  itm) 			;->  IdHeigth
 															(nth 6  itm) 			;->  IdThickness
-															(nth 4  itm) 			;->  IdHeigth
-															(nth 5  itm) 			;->  IdLength
 															(strcase (nth 7  itm)) 	;->  IdQuality
 															(today)))))
 			)
@@ -897,9 +1014,9 @@
 									(testo_a_sinistra "Phase" 			(cadr Ncar))
 									(testo_a_sinistra "Name"		 	(cadr Ncar))
 									(testo_a_sinistra "Qta."			(cadr Ncar))
-									(testo_a_sinistra "Thick."			(cadr Ncar))
-									(testo_a_sinistra "Heigth" 			(cadr Ncar))
 									(testo_a_sinistra "Length" 			(cadr Ncar))
+									(testo_a_sinistra "Heigth" 			(cadr Ncar))
+									(testo_a_sinistra "Thick."			(cadr Ncar))
 									(testo_a_sinistra "Mat." 			(cadr Ncar))
 									(testo_a_sinistra "Date" 			(cadr Ncar))
 									"\n") Stream)

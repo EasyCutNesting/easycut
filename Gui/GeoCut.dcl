@@ -3695,7 +3695,7 @@ ScrapSheet:dialog
 ImportShapeXls:dialog 
  {
     label="Import Shape From File";
-	width = 120;
+	// width = 120;
 	fixed_width = true;
 	:boxed_radio_column {
 		:radio_button {
@@ -3711,11 +3711,11 @@ ImportShapeXls:dialog
 		label = "XLS/XLSX";
 		key   = "XlsData";
 		:row {
-			:button   { label="File"; key="SelectFileShapeXls"; fixed_width = true; width = 15; }
-			:text     { key="FileSelectShapeXls"; width=65;}
-			:button   { label="Open"; key="OpenFileShapeXls"; fixed_width = true; width = 10; }
-			:button   { label="Check"; key="ChkFileShapeXls"; fixed_width = true; width = 10; }
-			:button   { label="Open Demo"; key="OpenDemoShapeXls"; fixed_width = true; width = 10; }
+			:button   { label="File"; key="SelectFileShapeXls"; width = 10; }
+			:text     { key="FileSelectShapeXls"; width=80;}
+			:button   { label="Open"; key="OpenFileShapeXls"; width = 10; }
+			:button   { label="Check"; key="ChkFileShapeXls"; width = 10; }
+			:button   { label="Demo"; key="OpenDemoShapeXls"; width = 10; }
 			
 		}
 		:row {
@@ -3728,27 +3728,27 @@ ImportShapeXls:dialog
 			}
 		}
         :row {
-				:text{width=10; label="Comm";}
-				:text{width=10; label="Fase";}
-				:text{width=10; label="Marca";}
-				:text{width=10; label="Qta.";}
-				:text{width=10; label="Lung.";}
-				:text{width=10; label="Larg.";}
-				:text{width=10; label="Spes.";}
-				:text{width=10; label="Mat.";}
+				:text{width=15; label="Comm";}
+				:text{width=15; label="Fase";}
+				:text{width=15; label="Marca";}
+				:text{width=15; label="Qta.";}
+				:text{width=15; label="Lung.";}
+				:text{width=15; label="Larg.";}
+				:text{width=15; label="Spes.";}
+				:text{width=15; label="Mat.";}
 		}
 		:row {
-				: popup_list {key = "Order";    edit_width = 10;}
-				: popup_list {key = "Phase";    edit_width = 10;}
-				: popup_list {key = "Mark";     edit_width = 10;}
-				: popup_list {key = "Quantity";	edit_width = 10;}
-				: popup_list {key = "Length";   edit_width = 10;}
-				: popup_list {key = "Width";    edit_width = 10;}
-				: popup_list {key = "Thick";	edit_width = 10;}
-				: popup_list {key = "Material"; edit_width = 10;}
+				: popup_list {key = "Order";    edit_width = 15;}
+				: popup_list {key = "Phase";    edit_width = 15;}
+				: popup_list {key = "Mark";     edit_width = 15;}
+				: popup_list {key = "Quantity";	edit_width = 15;}
+				: popup_list {key = "Length";   edit_width = 15;}
+				: popup_list {key = "Width";    edit_width = 15;}
+				: popup_list {key = "Thick";	edit_width = 15;}
+				: popup_list {key = "Material"; edit_width = 15;}
 				
 		}
-		:boxed_column {
+		/*:boxed_column {
 			width = 45;
 			fixed_width = true;
 			:row {
@@ -3767,17 +3767,17 @@ ImportShapeXls:dialog
 					:edit_box {key = "MatNAXls"; fixed_width = true; width = 10;}
 				}
 		}
+		*/
 	}
     :boxed_radio_column {
 		label = "CSV";
 		key   = "CsvData";
 		:row {
-			:button   { label="File"; key="SelectFileShapeCsv"; fixed_width = true; width = 15; }
-			//:edit_box { key="FileSelectShapeCsv"; width = 65;}
-			:text     { key="FileSelectShapeCsv"; width=65; }
-			:button   { label="Open"; key="OpenFileShapeCsv"; fixed_width = true; width = 10; }
-			:button   { label="Check"; key="ChkFileShapeCsv"; fixed_width = true; width = 10; }
-			:button   { label="Open Demo"; key="OpenDemoShapeCsv"; fixed_width = true; width = 10; }
+			:button   { label="File"; key="SelectFileShapeCsv"; width = 10; }
+			:text     { key="FileSelectShapeCsv"; width=80; }
+			:button   { label="Open"; key="OpenFileShapeCsv"; width = 10; }
+			:button   { label="Check"; key="ChkFileShapeCsv"; width = 10; }
+			:button   { label="Demo"; key="OpenDemoShapeCsv"; width = 10; }
 		}
 		:row {
 			: popup_list {				
@@ -3789,27 +3789,27 @@ ImportShapeXls:dialog
 			}
 		}
         :row {
-				:text{width=10; label="Comm";}
-				:text{width=10; label="Fase";}
-				:text{width=10; label="Marca";}
-				:text{width=10; label="Qta.";}
-				:text{width=10; label="Lung.";}
-				:text{width=10; label="Larg.";}
-				:text{width=10; label="Spes.";}
-				:text{width=10; label="Mat.";}
+				:text{width=15; label="Comm";}
+				:text{width=15; label="Fase";}
+				:text{width=15; label="Marca";}
+				:text{width=15; label="Qta.";}
+				:text{width=15; label="Lung.";}
+				:text{width=15; label="Larg.";}
+				:text{width=15; label="Spes.";}
+				:text{width=15; label="Mat.";}
 		}
         :row {
-				: popup_list {key = "Col1"; edit_width = 10;}
-				: popup_list {key = "Col2"; edit_width = 10;}
-				: popup_list {key = "Col3"; edit_width = 10;}
-				: popup_list {key = "Col4";	edit_width = 10;}
-				: popup_list {key = "Col5"; edit_width = 10;}
-				: popup_list {key = "Col6"; edit_width = 10;}
-				: popup_list {key = "Col7"; edit_width = 10;}
-				: popup_list {key = "Col8"; edit_width = 10;}
+				: popup_list {key = "Col1"; edit_width = 15;}
+				: popup_list {key = "Col2"; edit_width = 15;}
+				: popup_list {key = "Col3"; edit_width = 15;}
+				: popup_list {key = "Col4";	edit_width = 15;}
+				: popup_list {key = "Col5"; edit_width = 15;}
+				: popup_list {key = "Col6"; edit_width = 15;}
+				: popup_list {key = "Col7"; edit_width = 15;}
+				: popup_list {key = "Col8"; edit_width = 15;}
 				
 			}
-		:boxed_column {
+		/* :boxed_column {
 			width = 45;
 			fixed_width = true;
 			:row {
@@ -3827,7 +3827,7 @@ ImportShapeXls:dialog
 					:text {width=10;label="Materiale";} 
 					:edit_box {key = "MatNACsv"; fixed_width = true; width = 10;}
 				}
-		}
+		} */
 	}
 	ok_cancel;
 

@@ -8,6 +8,15 @@
 	)
 )
 ;
+(defun PrintExcelValue ()
+	(princ "\nProcess Active ") (princ ProcessExcelActive$)
+	(princ "\nApplication    ") (princ MyXL$)
+	(princ "\nBook           ") (princ MyBook$)
+	(princ "\nSheet Active   ") (princ MySheet$)
+	(princ "\nSheet List     ") (princ MySheets$)
+	(princ "\nValue Cell     ") (princ MyCell$)
+)
+;
 (defun IsProcessExcelActive (/ obj)
 	(setq obj (vlax-get-object "Excel.Application"))
 	(if obj
@@ -264,7 +273,10 @@
 	)
 )
 ;
-(defun MakeNilList (n / l) (repeat n (setq l (cons nil l))) l)
+(defun MakeNilList (n / l) 
+	(repeat n (setq l (cons nil l))) 
+	l
+)
 ;
 (defun ReadColumns (LstColl LstType StartRow / Rtn Last Cols Typs Coll Col)
 	(setq Rtn nil)
@@ -414,19 +426,42 @@
 	)
 )
 ;
-(defun SaveExcelAs (FileName / res)
+(defun SaveExcelAs (FileName / ext Fmt res)
+
+	;	(SaveExcelAs "C:\\Dati\\Export.xlsx")
+	;	(SaveExcelAs "C:\\Dati\\Export.csv")
+	;	(SaveExcelAs "C:\\Dati\\Export.xls")
+
 	(if (and MyBook$ FileName)
 		(progn
-			(if (findfile FileName) (vl-file-delete FileName))
-			(setq res (vl-catch-all-apply 'vla-SaveAs
-					(list MyBook$ FileName 51 nil nil nil nil nil nil nil nil nil nil))
+			(setq ext (vl-filename-extension FileName))
+			(setq Fmt
+				(if ext
+					(cond
+						((= (strcase ext T) ".xlsx") 51)
+						((= (strcase ext T) ".xlsm") 52)
+						((= (strcase ext T) ".xls")  56)
+						((= (strcase ext T) ".csv")  62)   ; usa 6 con Excel precedente al 2016
+						((= (strcase ext T) ".txt")  20)
+					)
+				)
 			)
-			(if (vl-catch-all-error-p res)
+			(if Fmt
 				(progn
-					(princ (strcat "\nErrore salvataggio: " (vl-catch-all-error-message res)))
+					(if (findfile FileName) (vl-file-delete FileName))
+					(setq res (vl-catch-all-apply 'vla-SaveAs (list MyBook$ FileName Fmt nil nil nil nil nil nil nil nil nil nil)))
+					(if (vl-catch-all-error-p res)
+						(progn
+							(princ (strcat "\nErrore salvataggio: " (vl-catch-all-error-message res)))
+							nil
+						)
+						T
+					)
+				)
+				(progn
+					(princ "\nEstensione non riconosciuta: usa .xlsx, .xlsm, .xls, .csv o .txt")
 					nil
 				)
-				T
 			)
 		)
 	)
@@ -806,7 +841,8 @@
 							(AlignTable "A1" Tab -4108 -4108)
 							(SetBold "A1:H1")
 							(AutoFitColumns "A:H")
-							(setq ok (SaveExcelAs (strcat (getvar "MYDOCUMENTSPREFIX") "\\TestExport.xlsx")))
+							(ActiveSheet "Test")
+							(setq ok (SaveExcelAs (strcat (getvar "MYDOCUMENTSPREFIX") "\\TestExport.csv")))
 					)
 			)
 			(CloseExcel)
