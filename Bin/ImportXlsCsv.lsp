@@ -57,7 +57,7 @@
 ;
 ;
 ;
-(defun GuiImportShapeXls (/ GetFileImport PutGui GetGui PutGuiInfo GetSheetsXls OpenDemoShape
+(defun GuiImportShapeXls (/ GetFileImport PutGui GetGui PutGuiInfo GetSheetsXls OpenDemoShape IsFileOpenInExcel MakeDemoShape
 								 xx Loop FileImport ImportShape LstDataShepe
 								 <LstSheet> <LstOrder> <LstPhase> <LstMark> <LstQuantity> <LstLength> <LstWidth> <LstThick> <LstMaterial>
 								 <LstSeparator> <Separator> <LstColl> <LstCol2> <LstCol3> <LstCol4> <LstCol5> <LstCol6> <LstCol7> <LstCol8>
@@ -381,13 +381,13 @@
 		)
 	)
 	;
-	(defun MakeDemoShape (ExtFile / IsFileOpenInExcel
-									Tab Path FileName Ok Reg res Rng)
+	(defun IsFileOpenInExcel (FileName / lst)
+		(setq lst (mapcar 'strcase (GetOpenWorkbooks)))
+		(if (member (strcase FileName) lst) T nil)
+	)		
+	;
+	(defun MakeDemoShape (ExtFile / Tab Path FileName Ok Reg res Rng)
 	
-		(defun IsFileOpenInExcel (FileName / lst)
-			(setq lst (mapcar 'strcase (GetOpenWorkbooks)))
-			(if (member (strcase FileName) lst) T nil)
-		)		
 		;
 		; Main
 		;
@@ -411,9 +411,8 @@
 				(if (not (vl-file-directory-p Path)) 					 (vl-mkdir Path))
 				(setq FileName (strcat Path "\\ExampleShape." ExtFile))
 				
-				(if (IsFileOpenInExcel FileName)
-					(LM:popup "avvertimento" "Il file e' gia' aperto \n per proseguire devi chiuderlo " (+ 0 16 4096))
-					
+				(if (null (IsFileOpenInExcel FileName))
+					;(LM:popup "avvertimento" "Il file e' gia' aperto \n per proseguire devi chiuderlo " (+ 0 16 4096))
 					(if (NewExcel)
 						(progn
 							(setq res
@@ -515,26 +514,59 @@
 		(PutGui)
 		(action_tile "TypeXls" 	 	 		(vl-prin1-to-string '(progn (GetGui) (setq TypeFileToImportShape$ "1") (PutGui))))
 		(action_tile "TypeCsv" 	 			(vl-prin1-to-string '(progn (GetGui) (setq TypeFileToImportShape$ "2") (PutGui))))
+
 		(action_tile "SelectFileShapeXls" 	(vl-prin1-to-string '(progn (GetGui) (setq FileImport T)   (setq	*ImportShapeXls* (done_dialog)) (unload_dialog xx))))
 		(action_tile "SelectFileShapeCsv" 	(vl-prin1-to-string '(progn (GetGui) (setq FileImport T)   (setq	*ImportShapeXls* (done_dialog)) (unload_dialog xx))))
-		(action_tile "ChkFileShapeXls"		(vl-prin1-to-string '(progn (GetGui) (setq FileCheckXls T) (setq	*ImportShapeXls* (done_dialog)) (unload_dialog xx))))
-		(action_tile "ChkFileShapeCsv"		(vl-prin1-to-string '(progn	(GetGui) (setq FileCheckCsv T) (setq	*ImportShapeXls* (done_dialog))	(unload_dialog xx))))
+
+		(action_tile "ChkFileShapeXls"		(vl-prin1-to-string '(progn (GetGui)
+																	(if (findfile FileToImportShapeXls$)
+																		(if (null (IsFileOpenInExcel FileToImportShapeXls$))
+																			(progn
+																				(setq FileCheckXls T) 
+																				(setq	*ImportShapeXls* (done_dialog)) 
+																				(unload_dialog xx)
+																			)
+																			(LM:popup "avvertimento" "Il file e' gia' aperto" (+ 0 48 4096))
+																		)
+																		(LM:popup "avvertimento" "File non trovato" (+ 0 48 4096))
+																	)
+																)))
+		(action_tile "ChkFileShapeCsv"		(vl-prin1-to-string '(progn	(GetGui) 
+																	(if (findfile FileToImportShapeCsv$)
+																		(if (null (IsFileOpenInExcel FileToImportShapeCsv$))
+																			(progn
+																				(setq FileCheckCsv T) 
+																				(setq	*ImportShapeXls* (done_dialog))	
+																				(unload_dialog xx)
+																			)
+																			(LM:popup "avvertimento" "Il file e' gia' aperto" (+ 0 48 4096))
+																		)
+																		(LM:popup "avvertimento" "File non trovato" (+ 0 48 4096))
+																	)
+																)))
 		(action_tile "OpenFileShapeXls"		(vl-prin1-to-string '(progn	(GetGui) 
 																	(if FileToImportShapeXls$
 																		(if (findfile FileToImportShapeXls$)
-																			(LM:Open FileToImportShapeXls$)
+																			(if (null (IsFileOpenInExcel FileToImportShapeXls$))
+																				(LM:Open FileToImportShapeXls$)
+																				(LM:popup "avvertimento" "Il file e' gia' aperto" (+ 0 48 4096))
+																			)
 																			(LM:popup "avvertimento" "File non trovato" (+ 0 48 4096))
 																		)
 																		(LM:popup "avvertimento" "Definire il file" (+ 0 48 4096))
-																	))))
+																))))
 		(action_tile "OpenFileShapeCsv"		(vl-prin1-to-string '(progn	(GetGui) 
 																	(if FileToImportShapeCsv$
 																		(if (findfile FileToImportShapeCsv$)
-																			(LM:Open FileToImportShapeCsv$)
-																			(LM:popup "avvertimento" "Il file non trovato" (+ 0 48 4096))
+																			(if (null (IsFileOpenInExcel FileToImportShapeCsv$))
+																				(LM:Open FileToImportShapeCsv$)
+																				(LM:popup "avvertimento" "Il file e' gia' aperto" (+ 0 48 4096))
+																			)
+																			(LM:popup "avvertimento" "File non trovato" (+ 0 48 4096))
 																		)
 																		(LM:popup "avvertimento" "Definire il file" (+ 0 48 4096))
-																	))))
+																))))
+																
 		;(action_tile "OpenDemoShapeCsv"		(vl-prin1-to-string '(progn	(GetGui) (OpenDemoShape "csv"))))
 		;(action_tile "OpenDemoShapeXls"		(vl-prin1-to-string '(progn	(GetGui) (OpenDemoShape "xls"))))
 
@@ -544,7 +576,7 @@
 																			(GetGui)
 																			(LM:Open FileDemo)
 																		)
-																		(LM:popup "avvertimento" "Il file non trovato" (+ 0 48 4096))
+																		(LM:popup "avvertimento" "Il file e' gia' aperto \n o file non trovato " (+ 0 48 4096))
 																	)
 																)))
 		(action_tile "OpenDemoShapeCsv"		(vl-prin1-to-string '(progn	(GetGui) 
@@ -553,18 +585,49 @@
 																			(GetGui)
 																			(EasyCutViewer FileDemo)
 																		)
-																		(LM:popup "avvertimento" "Il file non trovato" (+ 0 48 4096))
+																		(LM:popup "avvertimento" "Il file e' gia' aperto \n o file non trovato " (+ 0 48 4096))
 																	)
 																)))
-
-
-		
+	
 		(action_tile "cancel"    			(vl-prin1-to-string '(progn (GetGui) (setq *ImportShapeXls* (done_dialog)) (unload_dialog xx) (setq Loop nil))))
-		(action_tile "accept"    			(vl-prin1-to-string '(progn (GetGui) 
-																	(setq ImportShape T)
-																	(setq *ImportShapeXls* (done_dialog)) 
-																	(unload_dialog xx)
-																	(setq Loop nil))))
+		(action_tile "accept"    			(vl-prin1-to-string '(progn (GetGui)
+																	(cond 
+																		((= TypeFileToImportShape$ "1")
+																			(if FileToImportShapeXls$
+																				(if (findfile FileToImportShapeXls$)
+																					(if (null (IsFileOpenInExcel FileToImportShapeXls$))
+																						(progn
+																							(setq ImportShape T)
+																							(setq *ImportShapeXls* (done_dialog)) 
+																							(unload_dialog xx)
+																							(setq Loop nil)
+																						)
+																						(LM:popup "avvertimento" "Il file e' gia' aperto" (+ 0 48 4096))
+																					)
+																					(LM:popup "avvertimento" "File non trovato" (+ 0 48 4096))
+																				)
+																				(LM:popup "avvertimento" "Definire il file" (+ 0 48 4096))
+																			)
+																		)
+																		((= TypeFileToImportShape$ "2")
+																			(if FileToImportShapeCsv$
+																				(if (findfile FileToImportShapeCsv$)
+																					(if (null (IsFileOpenInExcel FileToImportShapeCsv$))
+																						(progn
+																							(setq ImportShape T)
+																							(setq *ImportShapeXls* (done_dialog)) 
+																							(unload_dialog xx)
+																							(setq Loop nil)
+																						)
+																						(LM:popup "avvertimento" "Il file e' gia' aperto" (+ 0 48 4096))
+																					)
+																					(LM:popup "avvertimento" "File non trovato" (+ 0 48 4096))
+																				)
+																				(LM:popup "avvertimento" "Definire il file" (+ 0 48 4096))
+																			)
+																		)
+																	)
+		)))
 		(start_dialog)
 		
 		(cond 
@@ -785,7 +848,7 @@
 ;
 ;
 ;
-(defun ReadDataShapeFromCsv (FileImportShapeCsv Separator LstColumnSeek LstNACsv / ParseCsvLine AssignValueDataCsv ParseDataCsv
+(defun ReadDataShapeFromCsv (FileImportShapeCsv Separator LstColumnSeek LstNACsv / ParseCsvLine AssignValueDataCsv ParseDataCsv NormalizeList
 																				   itm LstCol Stream LineRead SplitLineRead LstRead Rtn
 																				   ValueDataCsv
 																				   AlternativeOrder AlternativePhase AlternativeMat)
@@ -811,9 +874,8 @@
 	)
 	;
 	;
-	;
 	(defun AssignValueDataCsv (ListDataCsv LstColumnSeek LstNACsv / AlternativeOrder AlternativePhase AlternativeMat
-																	NDOrder NDPhase NDMat
+																	NDOrder NDPhase NDMat TmpStr
 																	Num itm Order Phase Mat Mark Quantity Length Width
 																	Thick)
 
@@ -884,9 +946,8 @@
 	)
 	;
 	;
-	;
 	(defun ParseDataCsv (ListDataCsv / Num Chk)
-		
+
 		(setq Num 0)
 		(setq Chk T)
 		(foreach itm ListDataCsv
@@ -906,6 +967,57 @@
 		Chk
 	)
 	;
+	;
+	(defun NormalizeList (lst Mode / IsNumStr)
+
+		;; Sostituisce "," con "." nelle stringhe numeriche; Mode:
+		;;   nil  = lascia la stringa (es. "1.5")
+		;;   T    = converte anche in numero reale (1.5)
+
+		(defun IsNumStr (s / i c n dec ok)
+		;; T se la stringa è un numero con virgola o punto decimale: "1,5" "-12,50" "+3.2" "100"
+			(setq 	s  (vl-string-trim " " s)
+					n  (strlen s)
+					i  1
+					ok (> n 0)
+					dec 0
+			)
+			;; segno iniziale facoltativo
+			(if (and ok (member (substr s 1 1) '("-" "+")))
+				(setq i 2 ok (> n 1)))
+				(while (and ok (<= i n))
+					(setq c (substr s i 1))
+					(cond
+						((and (>= c "0") (<= c "9")))           ; cifra: ok
+						((member c '("," "."))
+							(setq dec (1+ dec))
+							(if (> dec 1) (setq ok nil))
+						)                						; più di un separatore: non è un numero
+						(T (setq ok nil))
+					)
+					(setq i (1+ i))
+				)
+			ok
+		)	
+		;
+		; Main
+		;
+		(mapcar
+			'(lambda (v)
+				(cond
+					((= (type v) 'LIST) (NormalizeList v Mode))      ; sottolista: ricorsione
+					((and (= (type v) 'STR) (IsNumStr v))
+						(setq v (vl-string-translate "," "." (vl-string-trim " " v)))
+						(if Mode (atof v) v)
+					)
+					(T v)
+				)
+			)
+			lst
+		)
+	)
+	
+	;
 	; Main
 	;
 	(if (and FileImportShapeCsv Separator LstColumnSeek LstNACsv)
@@ -919,7 +1031,7 @@
 					(while (setq LineRead (read-line Stream))
 						(setq ValueDataCsv (AssignValueDataCsv (CompleteCsvLine LineRead Separator) LstColumnSeek LstNACsv))
 						(if (ParseDataCsv ValueDataCsv)
-							(setq LstRead (append LstRead (list ValueDataCsv)))
+							(setq LstRead (append LstRead (list (NormalizeList ValueDataCsv nil))))
 						)
 					)
 				)

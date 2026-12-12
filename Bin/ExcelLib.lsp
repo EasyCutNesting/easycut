@@ -474,7 +474,8 @@
 						((= (strcase ext T) ".xlsx") 51)
 						((= (strcase ext T) ".xlsm") 52)
 						((= (strcase ext T) ".xls")  56)
-						((= (strcase ext T) ".csv")  62)   ; usa 6 con Excel precedente al 2016
+						;((= (strcase ext T) ".csv")  62)   ; usa 6 con Excel precedente al 2016
+						((= (strcase ext T) ".csv")  6)
 						((= (strcase ext T) ".txt")  20)
 					)
 				)

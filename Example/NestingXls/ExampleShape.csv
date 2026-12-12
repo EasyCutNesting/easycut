@@ -1,4 +1,4 @@
-﻿Commessa;Fase;Nome;Quantita;Lunghezza;Larghezza;Spessore;Materiale
+Commessa;Fase;Nome;Quantita;Lunghezza;Larghezza;Spessore;Materiale
 ORD01;F1;P001;5;1250,5;25,4;1;S355
 ORD01;F1;100;4;125,5;125,4;2;S255
 ORD01;F1;P002;3;150,5;325;1,2;AISI316

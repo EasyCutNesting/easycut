@@ -1,6 +1,36 @@
 ﻿;
 ;
 ;
+(defun LM:Open ( target / Shell result )
+	;;------------------------=={ Open }==------------------------;;
+	;;                                                            ;;
+	;;  Uses the 'Open' method of the Shell Object to open the    ;;
+	;;  specified file or folder.                                 ;;
+	;;------------------------------------------------------------;;
+	;;  Author: Lee Mac, Copyright © 2010 - www.lee-mac.com       ;;
+	;;------------------------------------------------------------;;
+	;;  Arguments:                                                ;;
+	;;  target - filename, directory or                           ;;
+	;;           ShellSpecialFolderConstants Enumeration to open  ;;
+	;;------------------------------------------------------------;;
+	;;  Returns:  T if opened successfully, else nil              ;;
+	;;------------------------------------------------------------;;
+	(setq Shell (vla-getInterfaceObject (vlax-get-acad-object) "Shell.Application"))
+	(setq result
+		(and (or (eq 'INT (type target)) (setq target (findfile target)))
+			(not
+				(vl-catch-all-error-p
+					(vl-catch-all-apply 'vlax-invoke (list Shell 'Open target))
+				)
+			)
+		)
+	)
+	(vlax-release-object Shell)
+	result
+)
+;
+;
+;
 (defun LM:roundup ( n m )
     ((lambda ( r ) (cond ((equal 0.0 r 1e-8) n) ((< n 0) (- n r)) ((+ n (- m r))))) (rem n m))
 )

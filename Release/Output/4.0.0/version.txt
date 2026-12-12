@@ -1,4 +1,4 @@
-4.0.0 19 1509 2026-10-16 22:46:31
+4.0.0 19 1514 2026-12-08 21:04:01
 ------------------------------
 FILE COMPRESSI:
 ------------------------------
@@ -6,14 +6,19 @@ FILE COMPRESSI:
 7-Zip 26.00 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-02-12
 
 Scanning the drive:
-112 folders, 1509 files, 251027348 bytes (240 MiB)
+113 folders, 1514 files, 251220090 bytes (240 MiB)
 
 Creating archive: C:\Users\adl20\Desktop\EasyCutNesting Beta\Release\Output\4.0.0\EasyCut_4.0.0.zip
 
-Add new data to archive: 112 folders, 1509 files, 251027348 bytes (240 MiB)
+Add new data to archive: 113 folders, 1514 files, 251220090 bytes (240 MiB)
 
++ AI\FitPoly\FITPOLY.lsp
 + AI\ScrapSheet\SheetScrap01.lsp
++ AI\Tocca\tocca iniziale .lsp
++ AI\Tocca\tocca interno modificato.lsp
++ AI\Tocca\tocca modificato.lsp
 + AI\Tocca\tocca.lsp
++ AI\Tocca\tocca_interno.lsp
 + Apps\Banner.exe
 + Apps\DxfNest\ACadSharp.dll
 + Apps\DxfNest\ACadSharp.pdb
@@ -1242,6 +1247,7 @@ Add new data to archive: 112 folders, 1509 files, 251027348 bytes (240 MiB)
 + Bin\ShapeEntity.lsp
 + Bin\Symula.lsp
 + Bin\TableNestingBar.lsp
++ Bin\ToolMove.lsp
 + Bin\Tools1.lsp
 + Bin\Tools2.lsp
 + Bin\Utility.lsp
@@ -1259,7 +1265,6 @@ Add new data to archive: 112 folders, 1509 files, 251027348 bytes (240 MiB)
 + Example\NestingBar\ExamplePart.xls
 + Example\NestingBar\ExamplePart.xlsx
 + Example\NestingXls\ExampleShape.csv
-+ Example\NestingXls\ExampleShape.xls
 + Example\NestingXls\ExampleShape.xlsx
 + Example\NestingXls\ExportShape.db
 + Example\NestingXls\ExportSheet.db
@@ -1522,7 +1527,7 @@ Add new data to archive: 112 folders, 1509 files, 251027348 bytes (240 MiB)
 + Support\25-08-2026-15-53-AcadDoc.lsp
 + Support\AcadDoc.lsp
 
-Files read from disk: 1509
-Archive size: 97167379 bytes (93 MiB)
+Files read from disk: 1514
+Archive size: 97219703 bytes (93 MiB)
 Volumes: 19
 Everything is Ok
