@@ -1,6 +1,6 @@
 
 ; Start Load Application                                                             ; EasyCut
-; Build 13-09-2026 19-03                                                          ; EasyCut
+; Build 13-12-2026 18-26                                                          ; EasyCut
 ; Version EasyCut 4.0.0                                               ; EasyCut
 (defun SearchAndAddTrsPth (AddPath / TrsPth)                                         ; EasyCut
     (if AddPath                                                                      ; EasyCut

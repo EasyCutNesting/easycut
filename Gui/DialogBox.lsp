@@ -1550,7 +1550,8 @@
 
 )
 ;
-(defun GuiSelPiecesShapeReduce (LstTableNesting / 	CheckList
+(defun GuiSelPiecesShapeReduce (LstTableNesting / 	MakeFileXls
+													CheckList
 													LstVarBool$
 													LstVarActive$
 												
@@ -1571,6 +1572,144 @@
 	;	LstActiveShapeReduce$
 	;   Dialog > Dialog01MakeDialog
 	; +--------------------------+
+	
+	(defun MakeFileXls (LstTableFiltered LstNth LstButtonKey LstTypeValue / LstShapeToLstSelected NormalizeValue ColToLetter
+																			LstSelect LstRebuilt FileName itm res Ok)
+
+		;	LstTableFiltered
+		;	(("508549369" "-" "-" "VARF01651TCAS128-316" "0" "0" "584.3" "822" "-") 
+		;	("904877764" "-" "-" "VARF01651CCAS126-316" "0" "0" "600.4" "822" "-") 
+		;	("408907606" "-" "-" "VARF01651APDC118-316" "0" "0" "824" "133" "-") 
+		;	("030766914" "-" "-" "VARF01651AADC117-316" "0" "0" "824" "133" "-")) 
+		
+		;	LstNth
+		;	("0" "1" "2" "3") 
+		
+		;	LstButtonKey
+		;	("Id" "Commessa" "Fase" "Nome" "Quantita" "Spessore" "Lunghezza" "Larghezza" "Materiale") 
+		
+		;	LstTypeValue
+		;	("int" "str" "str" "str" "int" "real" "real" "real" "str")
+		;
+		(defun LstShapeToLstSelected (LstShape LstNth / itm NewRow LstSelected)
+			(foreach itm LstNth
+				(setq NewRow (append (nth (atoi itm) LstShape)))
+				(setq LstSelected (append LstSelected (list NewRow)))
+			)
+		)
+		;
+		(defun NormalizeValue (Value Typ)
+			;; Converte Value nel tipo richiesto: "Str", "Real", "Int" (non distingue maiuscole)
+			;; nil e stringhe vuote restano nil; tipo non riconosciuto = valore invariato.
+			;(NormalizeValue "1,5" "Real")    ; -> 1.5
+			;(NormalizeValue 5 "Real")        ; -> 5.0
+			;(NormalizeValue 5.7 "Int")       ; -> 6
+			;(NormalizeValue "12" "Int")      ; -> 12
+			;(NormalizeValue 100.0 "Str")     ; -> "100"
+			;(NormalizeValue "" "Real")       ; -> nil
+			;(NormalizeValue nil "Int")       ; -> nil
+
+			(cond
+				;; niente da convertire
+				((or (null Value) (null Typ)) Value)
+				((and (= (type Value) 'STR) (= (vl-string-trim " " Value) "")) nil)
+
+				;; testo
+				((= (strcase Typ) "STR")
+					(cond
+						((= (type Value) 'STR)  Value)
+						((= (type Value) 'INT)  (itoa Value))
+						((= (type Value) 'REAL) (rtos Value 2 8))
+						(T (vl-princ-to-string Value))))
+
+				;; reale
+				((= (strcase Typ) "REAL")
+					(cond
+						((= (type Value) 'REAL) Value)
+						((= (type Value) 'INT)  (float Value))
+						((= (type Value) 'STR)
+							(atof (vl-string-translate "," "." (vl-string-trim " " Value)))
+						)
+						(T nil)
+					)
+				)
+
+				;; intero
+				((= (strcase Typ) "INT")
+					(cond
+						((= (type Value) 'INT)  Value)
+						((= (type Value) 'REAL) (fix (+ Value (if (minusp Value) -0.5 0.5))))
+						((= (type Value) 'STR)  (atoi (vl-string-trim " " Value)))
+						(T nil)
+					)
+				)
+
+				(T Value)
+			)
+		)
+		;
+		(defun ColToLetter (n / s r)
+			;; 1 -> "A", 26 -> "Z", 27 -> "AA"
+			(setq s "")
+			(while (> n 0)
+				(setq r (rem (1- n) 26))
+				(setq s (strcat (chr (+ 65 r)) s))
+				(setq n (/ (1- n) 26))
+			)
+			s
+		)
+		;
+		; Main
+		;
+		(setq LstTypeValue (cons "str" (cdr LstTypeValue)))
+		(setq LstSelect (LstShapeToLstSelected LstTableFiltered LstNth))
+		(setq LstRebuilt (list LstButtonKey))
+		(setq FileName (vl-filename-mktemp nil nil ".xlsx"))
+		(foreach itm LstSelect
+			(setq LstRebuilt (cons (list
+										(NormalizeValue (nth 0 itm) (nth 0 LstTypeValue))
+										(NormalizeValue (nth 1 itm) (nth 1 LstTypeValue))
+										(NormalizeValue (nth 2 itm) (nth 2 LstTypeValue))
+										(NormalizeValue (nth 3 itm) (nth 3 LstTypeValue))
+										(NormalizeValue (nth 4 itm) (nth 4 LstTypeValue))
+										(NormalizeValue (nth 5 itm) (nth 5 LstTypeValue))
+										(NormalizeValue (nth 6 itm) (nth 6 LstTypeValue))
+										(NormalizeValue (nth 7 itm) (nth 7 LstTypeValue))
+										(NormalizeValue (nth 8 itm) (nth 8 LstTypeValue))
+									) LstRebuilt)
+			)
+		)
+		(setq LstRebuilt (reverse LstRebuilt)) 
+										
+		(if (null (IsFileOpenInExcel FileName))
+			(if (NewExcel)
+				(progn
+					(setq res
+						(vl-catch-all-apply
+							'(lambda (/ i LastCol itm)
+								(setq LastCol (ColToLetter (length LstTypeValue)))
+								(RenameSheet "InfoShape")
+								(setq i 1)
+								(foreach itm LstTypeValue
+									(SetColumn (strcat (ColToLetter i) ":" (ColToLetter i)) itm)
+									(setq i (1+ i))
+								)
+								(SetTable "A1" LstRebuilt)
+								(AlignTable "A1" LstRebuilt -4108 -4108)
+								(SetBold (strcat "A1:" LastCol "1"))
+								(AutoFitColumns (strcat "A:" LastCol))
+								(setq Ok (SaveExcelAs FileName))
+							)	
+						)
+					)
+					(if (vl-catch-all-error-p res) (princ (strcat "\nErrore: " (vl-catch-all-error-message res))))
+					(CloseExcel)
+					(if (null Ok) (princ "\nFile non creato."))
+				)
+			)
+		)
+		(if Ok FileName)
+	)
 	;
 	; Main
 	;
@@ -1615,19 +1754,6 @@
 	(Dialog01SetMode)
 	(Dialog01SetDclList LstTableNesting$ nil)
 
-	;(if (and (/= CalcQtyDeduct$ "1") (/= CalcQtyDeduct$ "0"))
-		(mode_tile "DeductShape" 1)
-	;	(set_tile "DeductShape" CalcQtyDeduct$)
-	;)
-
-	; Start Action Filter ---------------------------------------------------------------------------------
-	;(action_tile "DeductShape"	(vl-prin1-to-string '(progn 
-	;													(setq CalcQtyDeduct$    (get_tile "DeductShape"))
-	;													(setq LstTableNesting$  (Dialog01ValidateList (Dialog01GetSelectShape CalcQtyDeduct$) '(0 1 2 3 4 5 6 7 8)))
-	;													(Dialog01GetActiveFilter)
-	;													(Dialog01SetMode)
-	;													(Dialog01SetDclList LstTableNesting$ nil))))
-
 	(foreach itm LstButtonKey
 		(action_tile itm "(Dialog01SortBox LstTableFiltered$ $key LstButtonKey LstSort$ LstTypeValue$)")
 	)
@@ -1660,21 +1786,37 @@
 													)
 												  )))
 	
+	;(action_tile "modified"	(vl-prin1-to-string '(if (/= (get_tile "box_info") "")
+	;												(progn
+	;													(setq LstNth (LM:str->lst (get_tile "box_info") " "))
+	;													;(setq LstTableFiltered$ (Dialog01ModifiedLstShape LstTableFiltered$ LstNth))
+	;													(setq LstTableFiltered$ (Dialog01ModifiedLstShape LstTableFiltered$ LstNth 
+	;																									  LstButtonKey LstTypeValue$ LstDimButton 
+	;																									  LstModeData))														
+	;													(Dialog01LoadTable (Dialog01FormatTableNesting LstTableFiltered$) nil)
+	;													(Dialog01UpDateInfoShape LstTableFiltered$)
+	;													(setq LstTableNesting$ (Dialog01UpLstTableNesting LstTableNesting$ LstTableFiltered$))
+	;													(set_tile "box_info" "")
+	;													(Dialog01PutSelectBoxList "box_info" LstNth)
+	;												)
+	;												(alert "Nessun contorno selezionato")
+	;											)))
+
 	(action_tile "modified"	(vl-prin1-to-string '(if (/= (get_tile "box_info") "")
 													(progn
 														(setq LstNth (LM:str->lst (get_tile "box_info") " "))
-														;(setq LstTableFiltered$ (Dialog01ModifiedLstShape LstTableFiltered$ LstNth))
-														(setq LstTableFiltered$ (Dialog01ModifiedLstShape LstTableFiltered$ LstNth 
-																										  LstButtonKey LstTypeValue$ LstDimButton 
-																										  LstModeData))														
-														(Dialog01LoadTable (Dialog01FormatTableNesting LstTableFiltered$) nil)
-														(Dialog01UpDateInfoShape LstTableFiltered$)
-														(setq LstTableNesting$ (Dialog01UpLstTableNesting LstTableNesting$ LstTableFiltered$))
-														(set_tile "box_info" "")
-														(Dialog01PutSelectBoxList "box_info" LstNth)
+														(if (setq FileName (MakeFileXls LstTableFiltered$ LstNth LstButtonKey LstTypeValue$))
+															(LM:Open FileName)
+														)
+														;(Dialog01LoadTable (Dialog01FormatTableNesting LstTableFiltered$) nil)
+														;(Dialog01UpDateInfoShape LstTableFiltered$)
+														;(setq LstTableNesting$ (Dialog01UpLstTableNesting LstTableNesting$ LstTableFiltered$))
+														;(set_tile "box_info" "")
+														;(Dialog01PutSelectBoxList "box_info" LstNth)
 													)
 													(alert "Nessun contorno selezionato")
 												)))
+
 	(action_tile "list"		(vl-prin1-to-string '(if (/= (get_tile "box_info") "")
 													 (ListNesting "SHAPE" (Dialog01GetDataBoxList "box_info" LstTableFiltered$) (cons "Prog" LstButtonKey))
 													 (alert "Nessun contorno selezionato")

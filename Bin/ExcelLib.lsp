@@ -28,6 +28,11 @@
 	)
 )
 ;
+(defun IsFileOpenInExcel (FileName / lst)
+	(setq lst (mapcar 'strcase (GetOpenWorkbooks)))
+	(if (member (strcase FileName) lst) T nil)
+)		
+;
 (defun OpenExcel (Exfile / res)
 	(if (findfile Exfile)
 		(progn
@@ -180,6 +185,30 @@
 		)
 	)
 	MyCell$
+)
+;
+(defun SetColumn (Column Type / Fmt Rng)
+	;; Column: intervallo Excel (es. "C:C", "D2:D100")
+	;; Type  : "Str", "Real", "Int" (non distingue maiuscole)
+	(if (and Column Type MySheet$)
+		(progn
+			(setq Fmt
+				(cond
+					((= (strcase Type) "STR")  "@")
+					;((= (strcase Type) "REAL") "Standard")
+					((= (strcase Type) "INT")  "0")
+				)
+			)
+			(if Fmt
+				(progn
+					(setq Rng (vlax-get-property MySheet$ 'Range Column))
+					(vlax-put-property Rng 'NumberFormat Fmt)
+					(vlax-release-object Rng)
+					T
+				)
+			)
+		)
+	)
 )
 ;
 (defun ReadCells (LstColl LstRow / Rtn LstTmp Row Coll)

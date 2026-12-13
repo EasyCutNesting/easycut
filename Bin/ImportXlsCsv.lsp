@@ -57,7 +57,7 @@
 ;
 ;
 ;
-(defun GuiImportShapeXls (/ GetFileImport PutGui GetGui PutGuiInfo GetSheetsXls OpenDemoShape IsFileOpenInExcel MakeDemoShape
+(defun GuiImportShapeXls (/ GetFileImport PutGui GetGui PutGuiInfo GetSheetsXls OpenDemoShape MakeDemoShape
 								 xx Loop FileImport ImportShape LstDataShepe
 								 <LstSheet> <LstOrder> <LstPhase> <LstMark> <LstQuantity> <LstLength> <LstWidth> <LstThick> <LstMaterial>
 								 <LstSeparator> <Separator> <LstColl> <LstCol2> <LstCol3> <LstCol4> <LstCol5> <LstCol6> <LstCol7> <LstCol8>
@@ -381,10 +381,6 @@
 		)
 	)
 	;
-	(defun IsFileOpenInExcel (FileName / lst)
-		(setq lst (mapcar 'strcase (GetOpenWorkbooks)))
-		(if (member (strcase FileName) lst) T nil)
-	)		
 	;
 	(defun MakeDemoShape (ExtFile / Tab Path FileName Ok Reg res Rng)
 	
@@ -420,9 +416,17 @@
 									'(lambda ()
 										(RenameSheet "Test")
 										;; colonna Nome (C) come testo, PRIMA di scrivere
-										(setq Rng (vlax-get-property MySheet$ 'Range "C:C"))
-										(vlax-put-property Rng 'NumberFormat "@")
-										(vlax-release-object Rng)
+										;(setq Rng (vlax-get-property MySheet$ 'Range "C:C"))
+										;(vlax-put-property Rng 'NumberFormat "@")
+										;(vlax-release-object Rng)
+										(SetColumn "A:A" "Str")
+										(SetColumn "B:B" "Str")
+										(SetColumn "C:C" "Str")										
+										(SetColumn "D:D" "Int")		
+										(SetColumn "E:E" "Real")		
+										(SetColumn "F:F" "Real")		
+										(SetColumn "G:G" "Real")		
+										(SetColumn "H:H" "Str")
 										(SetTable "A1" Tab)
 										(AlignTable "A1" Tab -4108 -4108)
 										(SetBold "A1:H1")
@@ -1369,30 +1373,3 @@
 ;
 ;
 ;
-(defun LM:Open ( target / Shell result )
-	;;------------------------=={ Open }==------------------------;;
-	;;                                                            ;;
-	;;  Uses the 'Open' method of the Shell Object to open the    ;;
-	;;  specified file or folder.                                 ;;
-	;;------------------------------------------------------------;;
-	;;  Author: Lee Mac, Copyright © 2010 - www.lee-mac.com       ;;
-	;;------------------------------------------------------------;;
-	;;  Arguments:                                                ;;
-	;;  target - filename, directory or                           ;;
-	;;           ShellSpecialFolderConstants Enumeration to open  ;;
-	;;------------------------------------------------------------;;
-	;;  Returns:  T if opened successfully, else nil              ;;
-	;;------------------------------------------------------------;;
-	(setq Shell (vla-getInterfaceObject (vlax-get-acad-object) "Shell.Application"))
-	(setq result
-		(and (or (eq 'INT (type target)) (setq target (findfile target)))
-			(not
-				(vl-catch-all-error-p
-					(vl-catch-all-apply 'vlax-invoke (list Shell 'Open target))
-				)
-			)
-		)
-	)
-	(vlax-release-object Shell)
-	result
-)
