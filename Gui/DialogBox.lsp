@@ -1806,8 +1806,22 @@
 													(progn
 														(setq LstNth (LM:str->lst (get_tile "box_info") " "))
 														(if (setq FileName (MakeFileXls LstTableFiltered$ LstNth LstButtonKey LstTypeValue$))
-															(LM:Open FileName)
+															(progn
+																;(LM:Open FileName)
+																(setq LstPutRead (list FileName
+																						"InfoShape" '("A" "B" "C" "D" "E" "F" "G" "H" "I")
+																									'("STR" "STR" "STR" "STR" "INT" "REAL" "REAL" "REAL" "STR") 
+																									2
+																				)
+																)
+																(ReadPollingExcel LstPutRead)
+															)
 														)
+														
+														;(setq LstTableFiltered$ (Dialog01ModifiedLstShape LstTableFiltered$ LstNth 
+														;												  LstButtonKey LstTypeValue$ LstDimButton 
+														;												  LstModeData))														
+														;
 														;(Dialog01LoadTable (Dialog01FormatTableNesting LstTableFiltered$) nil)
 														;(Dialog01UpDateInfoShape LstTableFiltered$)
 														;(setq LstTableNesting$ (Dialog01UpLstTableNesting LstTableNesting$ LstTableFiltered$))

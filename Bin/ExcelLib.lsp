@@ -577,6 +577,7 @@
 	(vlax-release-object Rng)
 )
 ;
+;
 ; =================  FUNZIONI PUBBLICHE  =======================
 ;
 (defun UpDateQuantityImportDxf (FileXls Sheet LstColumns TypeValue / CheckUniqValue BuildTab
@@ -862,6 +863,360 @@
 	)
 )
 ;
+;
+(defun PollingExcelFile01 (FileName Secs Dbg / BookStillOpen
+											   FileT0 Now TimeStart Result Res Sv Changed Ans
+											   BookName Open Gone SawDirty Done WatchData)
+
+	;; Apre FileName in Excel (visibile) e attende che l'utente lo salvi.
+	;; Secs: tempo massimo di attesa in secondi (nil = 600)
+	;; Ritorna:
+	;;   "SAVED"    = file salvato (data su disco cambiata, nessuna modifica pendente)
+	;;   "CLOSED"   = l'utente ha chiuso il file senza salvare
+	;;   "TIMEOUT"  = tempo scaduto
+	;;   "CANCEL"   = interrotto con ESC
+	;;   "NOTFOUND" = file inesistente
+	;;   "OPENERR"  = apertura non riuscita
+
+	;; ritorno: CLOSED  Done=T  Gone=2  file chiuso senza modifiche
+	;; ritorno: SAVED   Done=T  Gone=2  file chiuso con modifiche
+	;; ritorno: SAVED   Done=T  Gone=0  file salvato con modifiche
+	;
+	; questa funzione ritorna l'attivtà eseguita nel file excel
+	;
+	(defun BookStillOpen (BookName / wbs wb found res)
+		;; T      = workbook ancora aperto
+		;; nil    = Excel risponde ma il workbook non c'è più
+		;; :err   = Excel non risponde / oggetto non valido
+		(if (and BookName MyXL$ (= (type MyXL$) 'VLA-OBJECT))
+			(progn
+				(setq res (vl-catch-all-apply '(lambda ()
+													(setq wbs (vlax-get-property MyXL$ 'Workbooks))
+													(vlax-for wb wbs
+														(if (= (strcase (vlax-get-property wb 'FullName)) BookName)
+															(setq found T)
+														)
+													)
+													(vlax-release-object wbs)
+												)
+							)
+				)
+				(cond
+					(found 
+						T
+					)                          ; trovato: vale anche se c'è stato un errore dopo
+					((vl-catch-all-error-p res) 
+						"ERR"
+					)
+					(T nil)
+				)
+			)
+			"ERR"
+		)
+	)
+	;
+	;
+	; Main ++++++++++++++
+	;
+	(if (null Secs) (setq Secs 600))
+	
+	(cond
+		((not (and FileName (findfile FileName)))
+			(if Dbg (princ "\nFile non trovato."))
+			"NOTFOUND"
+		)
+		(T
+			;; la data va letta PRIMA di aprire: con il file aperto vale nil
+			(setq FileT0 (vl-file-systime FileName))
+			(OpenExcel FileName)
+			(if (or (null MyBook$) (/= (type MyBook$) 'VLA-OBJECT))
+				(progn 
+					(CloseExcel) 
+					"OPENERR"
+				)
+				(progn
+					(vlax-put-property MyXL$ 'Visible       :vlax-true)
+					(vlax-put-property MyXL$ 'DisplayAlerts :vlax-true)
+					(setq BookName  (strcase (vlax-get-property MyBook$ 'FullName)))
+					(setq TimeStart (getvar "DATE"))
+					(setq Gone 0 Done nil SawDirty nil)
+					(if Dbg (princ "\nSalva in Excel (Ctrl+S). Per annullare torna in AutoCAD e premi ESC."))
+
+					(while (not Done)
+					
+						(setq Res (vl-catch-all-apply '(lambda () (command "_.delay" 500) T)))
+						(if (vl-catch-all-error-p Res)
+							(setq Result "CANCEL" Done T)
+							(progn
+								(setq Open (BookStillOpen BookName))
+								;; giri consecutivi in cui il file non risulta aperto
+								(setq Gone (if (null Open) (1+ Gone) 0))
+								(if Open
+									(progn
+										(setq Sv (vl-catch-all-apply 'vlax-get-property (list MyBook$ 'Saved)))
+										(if (= Sv :vlax-false) (setq SawDirty T))
+									)
+								)
+								(if Dbg
+									(princ (strcat "\n[dbg] Open=" (vl-princ-to-string Open)
+											" Gone=" (itoa Gone)
+											" SawDirty=" (vl-princ-to-string SawDirty))
+									)
+								)
+								(cond
+									;; chiuso (2 giri consecutivi): ora la data è leggibile
+									((>= Gone 2)
+										(setq Now (vl-file-systime FileName))
+										(setq Changed (and FileT0 Now (not (equal FileT0 Now))))
+										(setq Result (if Changed "SAVED" "CLOSED") Done T)
+									)
+									;; salvato a file ancora aperto: era sporco, ora è pulito
+									((and SawDirty Open (= Sv :vlax-true))
+										(setq Result "SAVED" Done T)
+									)
+									;; timeout
+									((> (* 86400.0 (- (getvar "DATE") TimeStart)) Secs)
+										(setq Result "TIMEOUT" Done T)
+									)
+								)
+							)
+						)
+					)
+					(if Dbg (princ (strcat "\n[dbg] uscito dal ciclo: " (vl-princ-to-string Result))))
+					
+					;; uscita con modifiche pendenti: chiedo
+					
+					(if (and 	(member Result '("TIMEOUT" "CANCEL"))
+								(BookStillOpen BookName)
+								(= (vl-catch-all-apply 'vlax-get-property (list MyBook$ 'Saved))
+								:vlax-false)
+						)
+						(progn
+							(initget "Si No")
+							(setq Ans (getkword "\nCi sono modifiche non salvate. Salvare? [Si/No] <No>: "))
+							(if (= Ans "Si")
+								(progn
+									(vl-catch-all-apply 'vlax-invoke-method (list MyBook$ "Save"))
+									(setq Result "SAVED")
+								)
+							)
+						)
+					)
+					(vl-catch-all-apply 'vlax-put-property (list MyXL$ 'DisplayAlerts :vlax-false))
+					
+					
+					(CloseExcel)
+					
+					(if Dbg (princ (strcat 	"\n[dbg] ritorno: " (vl-princ-to-string Result)
+											"  Done=" (vl-princ-to-string Done)
+											"  Gone=" (vl-princ-to-string Gone)))
+					)
+					Result
+				)
+			)
+		)
+	)
+)
+;
+;
+(defun PollingExcelFile02 (FileName Secs Dbg ReadSpec /
+                         BookStillOpen ReadOpenBook
+                         FileT0 Now TimeStart Result Res Sv Changed Ans tmp
+                         BookName BookOpen Gone ErrCnt SawDirty SavedOnce Done)
+
+	;; Ritorna: "SAVED" "CLOSED" "TIMEOUT" "CANCEL" "NOTFOUND" "OPENERR"
+	;; WatchData$ = ultima lettura del file SALVATO (valida se SavedOnce / "SAVED")
+	;
+	; questa funzione restituise i valori letti nel file excel dopo le modifiche, da associare con il file "ReadPollingExcel"
+	;
+
+	(defun BookStillOpen (BookName / wbs wb found res)
+		;; T = aperto | nil = assente | "ERR" = Excel non risponde
+		(if (and BookName MyXL$ (= (type MyXL$) 'VLA-OBJECT))
+			(progn
+				(setq res (vl-catch-all-apply '(lambda ()
+													(setq wbs (vlax-get-property MyXL$ 'Workbooks))
+													(vlax-for wb wbs
+														(if (= (strcase (vlax-get-property wb 'FullName)) BookName)
+															(setq found T)
+														)
+													)
+													(vlax-release-object wbs)
+												)
+							)
+				)
+				(cond (found T)
+					((vl-catch-all-error-p res) "ERR")
+					(T nil)
+				)
+			)
+			"ERR"
+		)
+	)
+	;
+	(defun ReadOpenBook (Spec / Sheet Cols Typs Start res)
+		(setq Sheet (nth 0 Spec) Cols  (nth 1 Spec)
+			  Typs  (nth 2 Spec) Start (nth 3 Spec)
+		)
+		(setq res (vl-catch-all-apply '(lambda ()
+											(if (member Sheet (GetListSheet))
+												(progn 
+													(ActiveSheet Sheet)
+													(ReadColumns Cols Typs Start)
+												)
+											)
+										)
+					)
+		)
+		(if (vl-catch-all-error-p res) nil res)
+	)
+	;
+	; Main
+	;
+	(if (null Secs) (setq Secs 600))
+	(setq WatchData$ nil)
+	(cond
+		((not (and FileName (findfile FileName)))
+			(if Dbg (princ "\nFile non trovato."))
+			"NOTFOUND"
+		)
+		(T
+		;; data letta PRIMA di aprire: con il file aperto vale nil
+			(setq FileT0 (vl-file-systime FileName))
+			(OpenExcel FileName)
+			(if (or (null MyBook$) (/= (type MyBook$) 'VLA-OBJECT))
+				(progn 
+					(CloseExcel) 
+					"OPENERR"
+				)
+				(progn
+					(vlax-put-property MyXL$ 'Visible       :vlax-true)
+					(vlax-put-property MyXL$ 'DisplayAlerts :vlax-true)
+					(setq BookName  (strcase (vlax-get-property MyBook$ 'FullName)))
+					(setq TimeStart (getvar "DATE"))
+					(setq Gone 0 ErrCnt 0 Done nil SawDirty nil SavedOnce nil)
+					(princ "\nSalva in Excel (Ctrl+S) e chiudi il file. ESC in AutoCAD per annullare.")
+					(while (not Done)
+						(setq Res (vl-catch-all-apply '(lambda () (command "_.delay" 500) T)))
+						(if (vl-catch-all-error-p Res)
+							(setq Result "CANCEL" Done T)
+							(progn
+								(setq Sv nil)
+								(setq BookOpen (BookStillOpen BookName))
+								(cond
+									((eq BookOpen T) 
+										(setq Gone 0 ErrCnt 0)
+									)
+									((null BookOpen) 
+										(setq Gone (1+ Gone) ErrCnt 0)
+									)
+									(T   
+										(setq ErrCnt (1+ ErrCnt))
+									)
+								)
+								; "ERR"
+								(if (eq BookOpen T)
+									(progn
+										(setq Sv (vl-catch-all-apply 'vlax-get-property (list MyBook$ 'Saved)))
+										(cond
+											((vl-catch-all-error-p Sv) nil)          ; Excel occupato: salto
+											((= Sv :vlax-false) (setq SawDirty T))   ; modifiche pendenti: NON leggo
+											;; era sporco, ora salvato: unica lettura valida
+											((and SawDirty (= Sv :vlax-true))
+												(if ReadSpec
+													(progn 
+														(setq tmp (ReadOpenBook ReadSpec))
+														(if tmp (setq WatchData$ tmp))
+													)
+												)
+												(setq SavedOnce T SawDirty nil)
+											)
+										)
+									)
+								)
+
+								(if Dbg
+									(princ (strcat "\n[dbg] Open=" (vl-princ-to-string BookOpen)
+															" Gone=" (itoa Gone) " Err=" (itoa ErrCnt)
+															" SawDirty=" (vl-princ-to-string SawDirty)
+															" SavedOnce=" (vl-princ-to-string SavedOnce)))
+								)
+
+								(cond
+									;; chiuso (2 giri) o Excel sparito (6 giri): ora la data è leggibile
+									((or (>= Gone 2) (>= ErrCnt 6))
+										(setq Now     (vl-file-systime FileName))
+										(setq Changed (and FileT0 Now (not (equal FileT0 Now))))
+										 ;; modifiche viste dopo l'ultima lettura e file ormai chiuso:
+										 ;; l'ultimo salvataggio non è stato letto, WatchData$ è obsoleto
+										 (if SawDirty (setq WatchData$ nil))
+										 (setq Result (if (or Changed SavedOnce) "SAVED" "CLOSED") Done T)
+									)
+									;; timeout
+									((> (* 86400.0 (- (getvar "DATE") TimeStart)) Secs)
+										(setq Result "TIMEOUT" Done T)
+									)
+								)
+							)
+						)
+					)
+					(if Dbg (princ (strcat "\n[dbg] uscito dal ciclo: " (vl-princ-to-string Result))))
+					;; uscita con modifiche pendenti: chiedo
+					(if (and 	(member Result '("TIMEOUT" "CANCEL"))
+								(eq (BookStillOpen BookName) T)
+								(setq Sv (vl-catch-all-apply 'vlax-get-property (list MyBook$ 'Saved)))
+								(not (vl-catch-all-error-p Sv))
+								(= Sv :vlax-false)
+						)
+						(progn
+							(initget "Si No")
+							(setq Ans (getkword "\nCi sono modifiche non salvate. Salvare? [Si/No] <No>: "))
+							(if (= Ans "Si")
+								(progn
+									(vl-catch-all-apply 'vlax-invoke-method (list MyBook$ "Save"))
+									(setq Result "SAVED")
+									;; rilettura: il dato precedente è vecchio
+									(if ReadSpec
+										(progn 
+											(setq tmp (ReadOpenBook ReadSpec))
+											(if tmp (setq WatchData$ tmp))
+										)
+									)
+								)
+							)
+						)
+					)
+					(vl-catch-all-apply 'vlax-put-property (list MyXL$ 'DisplayAlerts :vlax-false))
+					(CloseExcel)
+					(if Dbg (princ (strcat "\n[dbg] ritorno: " (vl-princ-to-string Result))))
+					Result
+				)
+			)
+		)
+	)
+)
+;
+;
+(defun ReadPollingExcel (LstPutRead / Rc WatchData$)
+
+	(setq Rc (PollingExcelFile02 (car LstPutRead) 600 nil (cadr LstPutRead)))
+	(cond
+		((= Rc "SAVED")
+			(setq Tab (or WatchData$                      ; già letto a file aperto
+							(ReadTabExcel File "Foglio1" ; salva+chiudi rapido: riapri
+												'("A" "B" "C" "D" "E" "F")
+												'("STR" "STR" "STR" "INT" "REAL" "STR")
+							)
+						)
+			)
+		)
+		((= Rc "CLOSED") (princ "\nChiuso senza salvare."))
+		((= Rc "TIMEOUT") (princ "\nTempo scaduto."))
+		((= Rc "CANCEL")  (princ "\nAnnullato."))
+	)
+	WatchData$
+)
+;
 ; =================  TEST ===============
 ;
 (defun TestShow (/ Tab)
@@ -950,3 +1305,16 @@
   (princ)
 )
 
+;
+;
+(defun TestPollingExcel ()
+	(setq LstPutRead (list "C:\\Users\\adl20\\Desktop\\EasyCutNesting Beta\\Test\\TestImport.xlsx"
+						   "Foglio1" '("A" "B" "C" "D" "E" "F")
+						   '("STR" "STR" "STR" "INT" "REAL" "STR") 
+							1
+					 )
+	)
+	(ReadPollingExcel LstPutRead)
+	
+)
+;
