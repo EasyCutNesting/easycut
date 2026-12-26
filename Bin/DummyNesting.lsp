@@ -14,9 +14,10 @@
 	(prompt "\nSagoma da inserire ")
 	(setq EnameShape (SselSelectShape))
 	(if EnameShape
-		(if (setq Rtn (DummyNesting EnameShape nil))
-			(MoveShapeAlongArrow (car Rtn))
-		)
+		(DummyNesting EnameShape nil)
+		;(if (setq Rtn (DummyNesting EnameShape nil))
+		;	(MoveShapeAlongArrow (car Rtn))
+		;)
 	)
 )
 ;

@@ -56,7 +56,10 @@
 			(setq LstArgs (br-split Arg " "))
 			(setq LstEnameBom (br-FindEnameBomShape (car LstArgs) (cadr LstArgs) (caddr LstArgs)))
 			(if (= (length lstEnameBom) 1)
-			    (ZoomEname (car LstEnameBom) 100)
+				(progn
+					(ZoomEname (car LstEnameBom) 100)
+					(vla-regen (vla-get-activedocument (vlax-get-acad-object)) acActiveViewport)
+				)
 				(LM:popup "avvertimento" (strcat "Trovato n° " (LM:rtos (length lstEnameBom) 2 0) " pezzi con lo stesso nome") (+ 0 16 4096))
 			)
 		)

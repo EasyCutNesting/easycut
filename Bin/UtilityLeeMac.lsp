@@ -164,47 +164,143 @@
 ;
 ;
 ;
-(defun LM:SSBoundingBox ( ss / bb )
-  ;;(vl-load-com)
-  ;; © Lee Mac 2010
-  
-  (
-    (lambda ( i / e ll ur )
-      (while (setq e (ssname ss (setq i (1+ i))))
-        (vla-getBoundingBox (vlax-ename->vla-object e) 'll 'ur)
-
-        (setq bb (cons (vlax-safearray->list ur)
-                       (cons (vlax-safearray->list ll) bb))
-        )
-      )
-    )
-    -1
-  )
-  (
-    (lambda ( data )
-      (mapcar
-        (function
-          (lambda ( funcs )
-            (mapcar
-              (function
-                (lambda ( func ) ((eval func) data))
-              )
-              funcs
-            )
-          )
-        )
-       '((caar cadar) (caadr cadar) (caadr cadadr) (caar cadadr))
-      )
-    )
-    (mapcar
-      (function
-        (lambda ( operation )
-          (apply (function mapcar) (cons operation bb))
-        )
-      )
-     '(min max)
-    )
-  )
+;(defun LM:SSBoundingBox ( ss / bb )
+;  ;;(vl-load-com)
+;  ;; © Lee Mac 2010
+;  
+;  (
+;    (lambda ( i / e ll ur )
+;      (while (setq e (ssname ss (setq i (1+ i))))
+;        (vla-getBoundingBox (vlax-ename->vla-object e) 'll 'ur)
+;
+;       (setq bb (cons (vlax-safearray->list ur)
+;                       (cons (vlax-safearray->list ll) bb))
+;        )
+;      )
+;    )
+;    -1
+;  )
+;  (
+;    (lambda ( data )
+;      (mapcar
+;        (function
+;          (lambda ( funcs )
+;            (mapcar
+;              (function
+;                (lambda ( func ) ((eval func) data))
+;              )
+;              funcs
+;            )
+;          )
+;        )
+;       '((caar cadar) (caadr cadar) (caadr cadadr) (caar cadadr))
+;      )
+;    )
+;    (mapcar
+;      (function
+;        (lambda ( operation )
+;          (apply (function mapcar) (cons operation bb))
+;        )
+;      )
+;     '(min max)
+;    )
+;  )
+;)
+;
+;
+;
+(defun LM:SSBoundingBox ( ss / bb Limit )
+	;; © Lee Mac 2010 - modificata: scarta entità con box non valido
+	(setq Limit 1e7)   ; soglia coordinate assurde (modificabile)
+	(
+		(lambda ( i / e ll ur res pll pur )
+			(while (setq e (ssname ss (setq i (1+ i))))
+				(setq ll nil ur nil)
+				(setq res (vl-catch-all-apply '(lambda () (vla-getBoundingBox (vlax-ename->vla-object e) 'll 'ur))))
+				(if (vl-catch-all-error-p res) (princ (vl-catch-all-error-message res)))
+				
+				(if (and (not (vl-catch-all-error-p res)) ll ur)
+					(progn
+						(setq pll (vlax-safearray->list ll)
+							  pur (vlax-safearray->list ur)
+						)
+						(if (and (< (apply 'max (mapcar 'abs pll)) Limit)
+								 (< (apply 'max (mapcar 'abs pur)) Limit)
+								 (<= (car pll) (car pur))
+								 (<= (cadr pll) (cadr pur))
+							)
+							(setq bb (cons pur (cons pll bb)))
+						)
+					)
+				)
+			)
+		)
+		-1
+	)
+	(if bb
+		(
+			(lambda ( data )
+				(mapcar
+					(function
+						(lambda ( funcs )
+								(mapcar (function (lambda ( func ) ((eval func) data))) funcs)
+						)
+					)
+					'((caar cadar) (caadr cadar) (caadr cadadr) (caar cadadr))
+				)
+			)
+			(mapcar
+				(function
+					(lambda ( operation )
+							(apply (function mapcar) (cons operation bb))
+					)
+				)
+				'(min max)
+			)
+		)
+	)
+)
+;
+;
+;
+(defun LM:SSBoundingBoxLarge ( ss / i e ll ur res pll pur mn mx Limit )
+	;
+	; Da usare con liste molto grandi
+	;
+    (setq Limit 1e7)
+	(if (and ss (= (type ss) 'PICKSET))
+		(progn
+			(setq i -1)
+			(while (setq e (ssname ss (setq i (1+ i))))
+				(setq ll nil ur nil)
+				(setq res (vl-catch-all-apply '(lambda () (vla-getBoundingBox (vlax-ename->vla-object e) 'll 'ur))))
+				(if (and (not (vl-catch-all-error-p res)) ll ur)
+					(progn
+						(setq pll (vlax-safearray->list ll)
+							  pur (vlax-safearray->list ur)
+						)
+						(if (and (< (apply 'max (mapcar 'abs pll)) Limit)
+								 (< (apply 'max (mapcar 'abs pur)) Limit)
+								 (<= (car pll) (car pur))
+								 (<= (cadr pll) (cadr pur))
+							)
+							(setq mn (if mn (mapcar 'min mn pll) pll)
+								  mx (if mx (mapcar 'max mx pur) pur)
+							)
+						)
+					)
+				)
+			)
+			;; controllo finale: devono esistere entrambi
+			(if (and mn mx)
+				(list (list (car mn) (cadr mn) (caddr mn))
+					  (list (car mx) (cadr mn) (caddr mn))
+					  (list (car mx) (cadr mx) (caddr mn))
+					  (list (car mn) (cadr mx) (caddr mn))
+				)
+			)
+		)
+	)
 )
 ;
 ;

@@ -1,3 +1,72 @@
+;
+(defun IsExcelInstalled ()
+	;; T se Excel risulta registrato (non lo avvia)
+	(if (vl-registry-read "HKEY_CLASSES_ROOT\\Excel.Application\\CLSID") T nil)
+)
+;
+(defun TestExcel (/ xl ver wasRunning res)
+	;; Ritorna la versione come stringa (es. "16.0") se Excel funziona, altrimenti nil
+	(setq wasRunning (vlax-get-object "Excel.Application"))
+	(if wasRunning
+		(progn (vlax-release-object wasRunning) (setq wasRunning T))
+	)
+	(setq xl (vl-catch-all-apply 'vlax-get-or-create-object (list "Excel.Application")))
+	(if (or (vl-catch-all-error-p xl) (null xl))
+		nil
+		(progn
+			(setq ver (vl-catch-all-apply 'vlax-get-property (list xl 'Version)))
+			(if (and (not wasRunning) (not (vl-catch-all-error-p ver)))
+				(vl-catch-all-apply 'vlax-invoke-method (list xl 'Quit)))
+				(vlax-release-object xl)
+				(gc)
+				(if (vl-catch-all-error-p ver) nil ver)
+		)
+	)
+)
+;
+(defun ExcelAvailable ()
+	(if (null Excel$)
+		(setq Excel$
+			(cond
+				((not (IsExcelInstalled)) "-1")
+				((TestExcel))
+				(T "-2")
+			)
+		)
+	)
+	(and (/= Excel$ "-1") (/= Excel$ "-2"))
+)
+;
+(defun ExcelToFront1 ()
+	(if (and MyXL$ (= (type MyXL$) 'VLA-OBJECT))
+		(progn
+			(vl-catch-all-apply 'vlax-put-property (list MyXL$ 'Visible :vlax-true))
+			;; se minimizzato, lo ripristina (-4143 = xlNormal, -4137 = xlMaximized)
+			(if (= (vl-catch-all-apply 'vlax-get-property (list MyXL$ 'WindowState)) -4140)
+				(vl-catch-all-apply 'vlax-put-property (list MyXL$ 'WindowState -4143))
+			)
+			;; porta davanti la finestra del workbook
+			(if (and MyBook$ (= (type MyBook$) 'VLA-OBJECT))
+				(vl-catch-all-apply 'vlax-invoke-method (list MyBook$ 'Activate))
+			)
+			(vl-catch-all-apply 'vlax-invoke-method (list MyXL$ 'ActiveWindow))
+			T
+		)
+	)
+)
+;
+(defun ExcelToFront2 (/ sh)
+	(setq sh (vlax-create-object "WScript.Shell"))
+	(if sh
+		(progn
+			(vl-catch-all-apply 'vlax-invoke-method
+						(list sh 'AppActivate (vlax-get-property MyXL$ 'Caption))
+			)
+			(vlax-release-object sh)
+		)
+	)
+)
+;
 (defun SetExcelValue ()
 	(setq ProcessExcelActive$ 	nil
 		  MyXL$ 				nil 
@@ -397,7 +466,7 @@
 				)
 			)
 		)
-		(princ "\nFile non trovato.")
+		(princ "\n[ReadTabExcel]File non trovato.")
 	)
 	Tabella
 )
@@ -568,6 +637,78 @@
 	(setq Rng (vlax-get-property MySheet$ 'Range Range))
 	(vlax-put-property (vlax-get-property Rng 'Font) 'Bold :vlax-true)
 	(vlax-release-object Rng)
+)
+;
+(defun SetCellColor (Range Color / Rng Int)
+	;; Sfondo di un intervallo (es. "A1", "A1:F1", "C:C")
+	(if (and Range Color MySheet$)
+		(progn
+			(setq Rng (vlax-get-property MySheet$ 'Range Range))
+			(setq Int (vlax-get-property Rng 'Interior))
+			(vlax-put-property Int 'Color Color)
+			(vlax-release-object Int)
+			(vlax-release-object Rng)
+			T
+		)
+	)
+)
+;
+(defun RGB2XlCell (r g b)
+
+	;Colori comuni (R G B)
+	;Colore	RGB
+	;Rosso	255 0 0
+	;Verde	0 176 80
+	;Giallo	255 255 0
+	;Azzurro chiaro	200 220 255
+	;Grigio chiaro	217 217 217
+	;Arancione	255 192 0
+	
+	(+ r (* g 256) (* b 65536))
+)
+;
+(defun SetBorder (Range Edge Style Weight Color / Rng Brd)
+
+	;	Bordo (Edge)		Valore
+	;	xlEdgeLeft			7
+	;	xlEdgeTop			8
+	;	xlEdgeBottom		9
+	;	xlEdgeRight			10
+	;	xlInsideVertical	11
+	;	xlInsideHorizontal	12
+	
+	;	Stile (LineStyle)	Valore
+	;	continuo			1
+	;	tratteggiato		-4115
+	;	punteggiato			-4118
+	;	nessuno				-4142
+	
+	;	Spessore (Weight)	Valore
+	;	sottile (hairline)	1
+	;	sottile				2
+	;	medio				-4138
+	;	spesso				4
+
+
+	(if (and Range Edge MySheet$)
+		(progn
+			(setq Rng (vlax-get-property MySheet$ 'Range Range))
+			(setq Brd (vlax-get-property (vlax-get-property Rng 'Borders) 'Item Edge))
+			(vlax-put-property Brd 'LineStyle (if Style Style 1))
+			(if Weight (vlax-put-property Brd 'Weight Weight))
+			(if Color  (vlax-put-property Brd 'Color  Color))
+			(vlax-release-object Brd)
+			(vlax-release-object Rng)
+			T
+		)
+	)
+)
+;
+(defun SetGrid (Range Weight Color / e)
+	;; Griglia completa: contorno esterno + linee interne
+	(foreach e '(7 8 9 10 11 12)
+		(SetBorder Range e 1 (if Weight Weight 2) Color)
+	)
 )
 ;
 (defun AutoFitColumns (Range / Rng)
@@ -1077,11 +1218,11 @@
 	(setq WatchData$ nil)
 	(cond
 		((not (and FileName (findfile FileName)))
-			(if Dbg (princ "\nFile non trovato."))
+			(if Dbg (princ "\n<File non trovato.>"))
 			"NOTFOUND"
 		)
 		(T
-		;; data letta PRIMA di aprire: con il file aperto vale nil
+			;; data letta PRIMA di aprire: con il file aperto vale nil
 			(setq FileT0 (vl-file-systime FileName))
 			(OpenExcel FileName)
 			(if (or (null MyBook$) (/= (type MyBook$) 'VLA-OBJECT))
@@ -1091,13 +1232,17 @@
 				)
 				(progn
 					(vlax-put-property MyXL$ 'Visible       :vlax-true)
+					;(ExcelToFront1)
+					;(ExcelToFront2)
 					(vlax-put-property MyXL$ 'DisplayAlerts :vlax-true)
 					(setq BookName  (strcase (vlax-get-property MyBook$ 'FullName)))
 					(setq TimeStart (getvar "DATE"))
 					(setq Gone 0 ErrCnt 0 Done nil SawDirty nil SavedOnce nil)
 					(princ "\nSalva in Excel (Ctrl+S) e chiudi il file. ESC in AutoCAD per annullare.")
 					(while (not Done)
-						(setq Res (vl-catch-all-apply '(lambda () (command "_.delay" 500) T)))
+						;(setq Res (vl-catch-all-apply '(lambda () (command "_.delay" 500) T)))
+						;(setq Res (vl-catch-all-apply '(lambda () (dos_pause 1) T)))
+						
 						(if (vl-catch-all-error-p Res)
 							(setq Result "CANCEL" Done T)
 							(progn
@@ -1197,24 +1342,34 @@
 )
 ;
 ;
-(defun ReadPollingExcel (LstPutRead / Rc WatchData$)
+;(READPOLLINGEXCEL (list "C:\\Users\\adl20\\AppData\\Local\\Temp\\$VL~~00e.xlsx" 
+;						"InfoShape" 
+;						'("A" "B" "C" "D" "E" "F" "G" "H" "I") 
+;						'("STR" "STR" "STR" "STR" "INT" "REAL" "REAL" "REAL" "STR") 2))
+(defun ReadPollingExcel (LstPutRead Dbg / Rc)
 
-	(setq Rc (PollingExcelFile02 (car LstPutRead) 600 nil (cadr LstPutRead)))
+	;(princ "ciao ")
+	;(princ (car LstPutRead)) (princ "\n")
+	;(princ (cdr LstPutRead)) (princ "\n")
+	(setq WatchData$ nil)
+	
+	(setq Rc (PollingExcelFile02 (car LstPutRead) 600 Dbg (cdr LstPutRead)))
 	(cond
 		((= Rc "SAVED")
-			(setq Tab (or WatchData$                      ; già letto a file aperto
-							(ReadTabExcel File "Foglio1" ; salva+chiudi rapido: riapri
-												'("A" "B" "C" "D" "E" "F")
-												'("STR" "STR" "STR" "INT" "REAL" "STR")
-							)
+			(if WatchData$
+				(setq Tab WatchData$) 													; già letto a file aperto
+			    (setq Tab (ReadTabExcel (car LstPutRead)   (cadr LstPutRead) 			; salva+chiudi rapido: riapri
+										(caddr LstPutRead) (cadddr LstPutRead)
+											
 						)
+				)
 			)
 		)
 		((= Rc "CLOSED") (princ "\nChiuso senza salvare."))
 		((= Rc "TIMEOUT") (princ "\nTempo scaduto."))
 		((= Rc "CANCEL")  (princ "\nAnnullato."))
 	)
-	WatchData$
+	Tab
 )
 ;
 ; =================  TEST ===============
@@ -1314,7 +1469,23 @@
 							1
 					 )
 	)
-	(ReadPollingExcel LstPutRead)
+	(ReadPollingExcel LstPutRead T)
 	
 )
 ;
+(defun C:TestDosPause (/ v t0 res dt)
+  (if (null dos_pause)
+    (princ "\nDOSLib non caricata: dos_pause non disponibile.")
+    (foreach v '(0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1 1.5 2)
+      (setq t0  (getvar "MILLISECS"))
+      (setq res (vl-catch-all-apply 'dos_pause (list v)))
+      (setq dt  (- (getvar "MILLISECS") t0))
+      (princ (strcat "\ndos_pause " (vl-princ-to-string v)
+                     " -> " (itoa dt) " ms"
+                     (if (vl-catch-all-error-p res)
+                       (strcat "  ERRORE: " (vl-catch-all-error-message res))
+                       "")))
+    )
+  )
+  (princ)
+)

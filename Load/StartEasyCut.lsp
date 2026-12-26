@@ -258,17 +258,20 @@
 			(MyLoad (strcat Path "\\Html\\LoadHtml.lsp"))
 			(MyLoad (strcat Path "\\SqLite\\LoadSqLite.lsp"))
 			(MyLoad (strcat Path "\\OpenDcl\\LoadOpenDcl.lsp"))
+			(MyLoad (strcat Path "\\DosLib\\LoadDosLib.lsp"))
 			(MyLoad (strcat Path "\\Excel\\ToolsExcel.lsp"))
 			(MyLoad (strcat Path "\\Load\\LoadInstallEasyCut.lsp"))
 			
 			(setq NfileLsp$ 70)
 			(ProgressBar "" "Load EasyCut" 0.1)
 			(setq Reps~ 1)
+			
 			(LoadGui     		Path)
 			(LoadBin     		Path)
 			(LoadHtml    		Path)
 			(LoadSqLite  		Path)
 			(LoadOpenDcl 		Path)
+			(LoadDosLib 		Path)
 			(LoadInstallEasyCut Path)
 			(EndProgressBar)
 			;

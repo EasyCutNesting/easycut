@@ -1,9 +1,10 @@
 ;(Dxf2Entity "C:\\Users\\adl20\\EasyCut\\Output\\Nesting\\RectPack_0.dxf" (getpoint) nil)
-(defun Dxf2Entity (FileName PtInsert Stream / MakeLine     MakeArc 
-											  MakeCircle   MakeLwPolyline
-											  MakePolyline MakeEllipse 
-											  MakeSpline   NextStep 	  
+(defun Dxf2Entity (FileName PtInsert Stream / MakeLine       MakeArc 
+											  MakeCircle     MakeLwPolyline
+											  MakePolyline   MakeEllipse 
+											  MakeSpline     NextStep 	  
 											  ValidateEntity ValidateOutput
+											  SSBoundingBox  BBoxCorners
 											  StremRead FoundEntities Line Loop Ename MaxMinCatch itm LstEname LineRead
 											  LstUnmanagedEname NLine NArc NCircle NPoly NElli NSpline Nerr1 Nerr2 Nerr3)
 
@@ -613,56 +614,43 @@
 		)
 	)
 	;
-	(defun ValidateOutput (OutputMake / EntityName)
-		(cond 
+	(defun ValidateOutput (OutputMake / ED Tipo NewEname)
+		(cond
 			((= (type OutputMake) 'ENAME)
-				(cond
-					((= (strcase (cdr (assoc 0 (entget OutputMake)))) "LINE")
-						(setq NLine (1+ NLine))
-						(setq LstEname (append LstEname (list OutputMake)))
-					)
-					((= (strcase (cdr (assoc 0 (entget OutputMake)))) "ARC")
-						(setq NArc (1+ NArc))
-						(setq LstEname (append LstEname (list OutputMake)))
-					)
-					((= (strcase (cdr (assoc 0 (entget OutputMake)))) "CIRCLE")
-						(setq NCircle (1+ NCircle))
-						(setq LstEname (append LstEname (list OutputMake)))
-					)
-					((= (strcase (cdr (assoc 0 (entget OutputMake)))) "LWPOLYLINE")
-						(setq NPoly (1+ NPoly))
-						(setq LstEname (append LstEname (list OutputMake)))
-					)
-					((= (strcase (cdr (assoc 0 (entget OutputMake)))) "ELLIPSE")
-						(setq NElli (1+ NElli))
-						(setq LstEname (append LstEname (list OutputMake)))
-					)
-					((= (strcase (cdr (assoc 0 (entget OutputMake)))) "SPLINE")
-						(setq NSpline (1+ NSpline))
-						(if ECSpline2Polyline$
-							(if (setq OutputMake (Spline2LwPolyline OutputMake ECSpline2PolylineToll$ T))
-								(setq LstEname (append LstEname (list OutputMake)))
+				(if (setq ED (entget OutputMake))
+					(progn
+						(setq Tipo (cdr (assoc 0 ED)))
+						(cond
+							((= Tipo "LINE")       (setq NLine (1+ NLine)))
+							((= Tipo "ARC")        (setq NArc (1+ NArc)))
+							((= Tipo "CIRCLE")     (setq NCircle (1+ NCircle)))
+							((= Tipo "LWPOLYLINE") (setq NPoly (1+ NPoly)))
+							((= Tipo "ELLIPSE")    (setq NElli (1+ NElli)))
+							((= Tipo "SPLINE")
+								(setq NSpline (1+ NSpline))
+								(if (and ECSpline2Polyline$
+									(setq NewEname (Spline2LwPolyline OutputMake ECSpline2PolylineToll$ T)))
+									(setq OutputMake NewEname)
+								)
 							)
+						)
+						(if (member Tipo '("LINE" "ARC" "CIRCLE" "LWPOLYLINE" "ELLIPSE" "SPLINE"))
+							(setq LstEname (append LstEname (list OutputMake)))
 						)
 					)
 				)
 			)
-			(if (= (type OutputMake) 'STR)
+			((= (type OutputMake) 'STR)
 				(if (not (member OutputMake LstUnmanagedEname))
 					(setq LstUnmanagedEname (append LstUnmanagedEname (list OutputMake)))
 				)
 			)
-			((= Rtn -1)
-				(setq Nerr1 (1+ Nerr1))
-			)
-			((= Rtn -2)
-				(setq Nerr2 (1+ Nerr2))
-			)
-			((= Rtn -3)
-				(setq Nerr3 (1+ Nerr3))
-			)
+			((equal OutputMake -1) (setq Nerr1 (1+ Nerr1)))
+			((equal OutputMake -2) (setq Nerr2 (1+ Nerr2)))
+			((equal OutputMake -3) (setq Nerr3 (1+ Nerr3)))
 		)
-	)
+		T
+	)	
 	;
 	(defun ValidateEntity (EntityType LstRecord / P10 P11 P40 P41 P42 P50 P51)
 		(cond
@@ -781,6 +769,91 @@
 		)
 	)
 	;
+	(defun SSBoundingBox (ss / i n e obj ll ur res pLL pUR
+								minX minY minZ maxX maxY maxZ found)
+		;; Bounding box complessivo di un selection set.
+		;; ss    : selection set (nil o vuoto -> nil)
+		;; Ritorna: ((xmin ymin zmin) (xmax ymax zmax))  oppure nil se nessun oggetto valido.
+		;; Per i quattro angoli usa (BBoxCorners (SSBoundingBox ss)).
+		;; Variabile globale SSBBoxSkipped$ = numero di entità scartate.
+
+		(setq SSBBoxSkipped$ 0)
+		(cond
+			((null ss)                      (princ "\nSelezione nulla.") nil)
+			((/= (type ss) 'PICKSET)        (princ "\nArgomento non valido: serve un selection set.") nil)
+			((zerop (setq n (sslength ss))) (princ "\nSelezione vuota.") nil)
+			(T
+				(setq i 0)
+				(while (< i n)
+					(setq e (ssname ss i))
+					(setq i (1+ i))
+					(setq ll nil ur nil)
+					(if (and e (entget e))                                   ; entità ancora valida
+						(progn
+							(setq obj (vl-catch-all-apply 'vlax-ename->vla-object (list e)))
+							(if (and (not (vl-catch-all-error-p obj)) obj)
+								(progn
+									(setq res (vl-catch-all-apply 'vla-getBoundingBox (list obj 'll 'ur)))
+									(if (and (not (vl-catch-all-error-p res))
+											ll ur
+											(= (type ll) 'SAFEARRAY)
+											(= (type ur) 'SAFEARRAY)
+										)
+										(progn
+											(setq 	pLL (vlax-safearray->list ll)
+													pUR (vlax-safearray->list ur)
+											)
+											(if (and (= (length pLL) 3) (= (length pUR) 3) ;; scarta valori assurdi (oggetti infiniti)
+													 (< (abs (apply 'max (mapcar 'abs (append pLL pUR)))) 1e15)
+												)
+												(progn
+													(if found
+														(setq minX (min minX (car pLL))   minY (min minY (cadr pLL))   minZ (min minZ (caddr pLL))
+															  maxX (max maxX (car pUR))   maxY (max maxY (cadr pUR))   maxZ (max maxZ (caddr pUR))
+														)
+														(setq minX (car pLL)  minY (cadr pLL)  minZ (caddr pLL)
+															  maxX (car pUR)  maxY (cadr pUR)  maxZ (caddr pUR)
+															  found T
+														)
+													)
+												)
+												(setq SSBBoxSkipped$ (1+ SSBBoxSkipped$))
+											)
+										)
+										(setq SSBBoxSkipped$ (1+ SSBBoxSkipped$))   ; getBoundingBox fallita
+									)
+								)
+								(setq SSBBoxSkipped$ (1+ SSBBoxSkipped$))
+							)
+						)
+						(setq SSBBoxSkipped$ (1+ SSBBoxSkipped$))
+					)
+				)
+				(if (> SSBBoxSkipped$ 0)
+					(princ (strcat "\nEntità senza bounding box valido: " (itoa SSBBoxSkipped$)))
+				)
+				(if found
+					(list (list minX minY minZ) (list maxX maxY maxZ))
+					(progn 
+						(princ "\nNessun oggetto con bounding box valido.") 
+						nil
+					)
+				)
+			)
+		)
+	)
+	;
+	(defun BBoxCorners (bb)
+		;; Dai due estremi ai quattro angoli (stesso formato dell'originale di Lee Mac)
+		(if (and bb (= (length bb) 2))
+			(list (list (car (car bb))  (cadr (car bb))  (caddr (car bb)))
+				  (list (car (cadr bb)) (cadr (car bb))  (caddr (car bb)))
+				  (list (car (cadr bb)) (cadr (cadr bb)) (caddr (car bb)))
+				  (list (car (car bb))  (cadr (cadr bb)) (caddr (car bb)))
+			)
+		)
+	)
+	;
 	; Main ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	;
 	(setq StremRead (open FileName "r"))
@@ -791,6 +864,7 @@
 			(setq FoundEntities T)
 		)
 	)
+
 	(if FoundEntities
 		(progn
 			(setq Line  (read-line StremRead)) ; 0
@@ -810,7 +884,6 @@
 			(setq Nerr3    0)
 
 			(while Loop
-				;(princ (strcat "\n" Ename))
 				(cond
 					((= Ename "LINE")
 						(setq Rtn (MakeLine))
@@ -854,15 +927,14 @@
 				;; EOF / nessuna prossima entità
 				(if (null Ename)
 					(setq Loop nil)
-				)				
+				)
 			)
 		)
 	)
 	(close StremRead)
-	
 	(if (and PtInsert LstEname)
 		(progn
-			(setq MaxMinCatch (LM:SSBoundingBox (LstEname->Ssget LstEname)))
+			(setq MaxMinCatch (LM:SSBoundingBoxLarge (LstEname->Ssget LstEname)))
 			(foreach itm (LstEname->LstObj LstEname)
 				(vla-move itm (vlax-3d-point (nth 0 MaxMinCatch)) (vlax-3d-point PtInsert))		
 			)

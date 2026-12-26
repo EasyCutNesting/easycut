@@ -1696,7 +1696,9 @@
 								)
 								(SetTable "A1" LstRebuilt)
 								(AlignTable "A1" LstRebuilt -4108 -4108)
-								(SetBold (strcat "A1:" LastCol "1"))
+								(SetBold 		(strcat "A1:" LastCol "1"))
+								(SetCellColor 	(strcat "A1:" LastCol "1") (RGB2XlCell 217 217 217))
+								(SetGrid		(strcat "A1:" LastCol "1") 2 (RGB2XlCell 0 0 0))
 								(AutoFitColumns (strcat "A:" LastCol))
 								(setq Ok (SaveExcelAs FileName))
 							)	
@@ -1714,6 +1716,16 @@
 	; Main
 	;
 	; Set Var ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+	(if (null Excel$)
+		(setq Excel$
+			(cond
+				((not (IsExcelInstalled)) "-1")      ; non installato
+				((TestExcel))                       ; versione, es. "16.0"
+				(T "-2")							; installato ma non risponde
+			)
+		)
+	)                          
+	
 	(setq LstTableNesting       (Dialog01ValidateList  LstTableNesting	 '( 0      1      2      3      4      5      6      7      8  )))
 	(setq LstFilterShapeReduce$	(Dialog01CheckList LstFilterShapeReduce$ '("<>"   "<>"   "<>"   "<>"   "<>"   "<>"   "<>"   "<>"   "<>")))
 	(setq LstActiveShapeReduce$	(Dialog01CheckList LstActiveShapeReduce$ '("0"    "0"    "0"    "0"    "0"    "0"    "0"    "0"    "0" )))
@@ -1786,47 +1798,37 @@
 													)
 												  )))
 	
-	;(action_tile "modified"	(vl-prin1-to-string '(if (/= (get_tile "box_info") "")
-	;												(progn
-	;													(setq LstNth (LM:str->lst (get_tile "box_info") " "))
-	;													;(setq LstTableFiltered$ (Dialog01ModifiedLstShape LstTableFiltered$ LstNth))
-	;													(setq LstTableFiltered$ (Dialog01ModifiedLstShape LstTableFiltered$ LstNth 
-	;																									  LstButtonKey LstTypeValue$ LstDimButton 
-	;																									  LstModeData))														
-	;													(Dialog01LoadTable (Dialog01FormatTableNesting LstTableFiltered$) nil)
-	;													(Dialog01UpDateInfoShape LstTableFiltered$)
-	;													(setq LstTableNesting$ (Dialog01UpLstTableNesting LstTableNesting$ LstTableFiltered$))
-	;													(set_tile "box_info" "")
-	;													(Dialog01PutSelectBoxList "box_info" LstNth)
-	;												)
-	;												(alert "Nessun contorno selezionato")
-	;											)))
-
 	(action_tile "modified"	(vl-prin1-to-string '(if (/= (get_tile "box_info") "")
 													(progn
 														(setq LstNth (LM:str->lst (get_tile "box_info") " "))
-														(if (setq FileName (MakeFileXls LstTableFiltered$ LstNth LstButtonKey LstTypeValue$))
+														(if (and (/= Excel$ "-1") (/= Excel$ "-2"))
 															(progn
-																;(LM:Open FileName)
-																(setq LstPutRead (list FileName
-																						"InfoShape" '("A" "B" "C" "D" "E" "F" "G" "H" "I")
-																									'("STR" "STR" "STR" "STR" "INT" "REAL" "REAL" "REAL" "STR") 
-																									2
-																				)
+																(if (setq FileName (MakeFileXls LstTableFiltered$ LstNth LstButtonKey LstTypeValue$))
+																	(progn
+																		(setq LstPutRead (list FileName
+																								"InfoShape" 
+																								'("A" "B" "C" "D" "E" "F" "G" "H" "I")
+																								;'("STR" "STR" "STR" "STR" "INT" "REAL" "REAL" "REAL" "STR") 
+																								'("STR" "STR" "STR" "STR" "STR" "STR" "STR" "STR" "STR") 
+																								1
+																						)
+																		)
+																		(setq LstTableFiltered$ (cdr (ReadPollingExcel LstPutRead nil)))
+																		
+																	)
 																)
-																(ReadPollingExcel LstPutRead)
+															)
+															(progn
+																(setq LstTableFiltered$ (Dialog01ModifiedLstShape LstTableFiltered$ LstNth 
+																												  LstButtonKey LstTypeValue$ LstDimButton 
+																												  LstModeData))														
 															)
 														)
-														
-														;(setq LstTableFiltered$ (Dialog01ModifiedLstShape LstTableFiltered$ LstNth 
-														;												  LstButtonKey LstTypeValue$ LstDimButton 
-														;												  LstModeData))														
-														;
-														;(Dialog01LoadTable (Dialog01FormatTableNesting LstTableFiltered$) nil)
-														;(Dialog01UpDateInfoShape LstTableFiltered$)
-														;(setq LstTableNesting$ (Dialog01UpLstTableNesting LstTableNesting$ LstTableFiltered$))
-														;(set_tile "box_info" "")
-														;(Dialog01PutSelectBoxList "box_info" LstNth)
+														(Dialog01LoadTable (Dialog01FormatTableNesting LstTableFiltered$) nil)
+														(Dialog01UpDateInfoShape LstTableFiltered$)
+														(setq LstTableNesting$ (Dialog01UpLstTableNesting LstTableNesting$ LstTableFiltered$))
+														(set_tile "box_info" "")
+														(Dialog01PutSelectBoxList "box_info" LstNth)
 													)
 													(alert "Nessun contorno selezionato")
 												)))
