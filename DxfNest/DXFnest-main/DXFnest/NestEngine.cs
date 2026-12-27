@@ -736,32 +736,43 @@ namespace DXFnest
                     extMinHrot = extMinHrot * 180.0 / Math.PI;
                     EnabledRotations rots = EnabledRotations.NONE;
 
-                    if (extpave)
+                    // modificato 27/12/2026 ----------------------------------
+                    //if (extpave)
+                    //{
+                    //    rots = EnabledRotations.PAVE_0_90;
+                    //}
+                    //else
+                    //{
+                    //switch (Opts.PartRotations)
+                    //{
+                    //        case Options.Rotations.NONE:
+                    //rots = EnabledRotations.NONE;
+                    //break;
+                    //
+                    //        case Options.Rotations.BY_180:
+                    //rots = EnabledRotations.BY_180;
+                    //break;
+                    //
+                    //        case Options.Rotations.BY_90:
+                    //rots = EnabledRotations.BY_90;
+                    //break;
+                    //
+                    //        case Options.Rotations.ANY:
+                    //rots = EnabledRotations.ANY;
+                    //break;
+                    //}
+                    //}
+
+                    switch (Opts.PartRotations)
                     {
-                        rots = EnabledRotations.PAVE_0_90;
-                    }
-                    else
-                    {
-                        switch (Opts.PartRotations)
-                        {
-                            case Options.Rotations.NONE:
-                                rots = EnabledRotations.NONE;
-                                break;
-
-                            case Options.Rotations.BY_180:
-                                rots = EnabledRotations.BY_180;
-                                break;
-
-                            case Options.Rotations.BY_90:
-                                rots = EnabledRotations.BY_90;
-                                break;
-
-                            case Options.Rotations.ANY:
-                                rots = EnabledRotations.ANY;
-                                break;
-                        }
+                        case Options.Rotations.NONE: rots = EnabledRotations.NONE; break;
+                        case Options.Rotations.BY_180: rots = extpave ? EnabledRotations.NONE : EnabledRotations.BY_180; break;
+                        case Options.Rotations.BY_90: rots = EnabledRotations.BY_90; break;
+                        case Options.Rotations.ANY: rots = extpave ? EnabledRotations.PAVE_0_90 : EnabledRotations.ANY; break;
                     }
 
+                    // fine  ----------------------------------
+                    
                     Context.AddPart(nfpPart, PartItems[i].IniQty, rots, extMinHrot);
                 }
             }

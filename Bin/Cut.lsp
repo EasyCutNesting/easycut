@@ -2481,52 +2481,6 @@
 ;
 ;
 ;
-;(defun CheckSelfIntersectShape (Ename / CheckSelfIntersect CheckOffset Rtn)
-;
-;	(defun CheckSelfIntersect (EnamePoly / pltyp plobj plverts plints)
-;		
-;		(setq 	pltyp (cdr (assoc 0 (entget EnamePoly)))
-;				plobj (vlax-ename->vla-object EnamePoly)
-;				plverts (length (safearray-value (variant-value (vla-get-Coordinates plobj))))
-;				plints (/ (length (safearray-value (variant-value (vla-intersectwith plobj plobj acExtendNone)))) 3)
-;		)
-;		(setq plverts (/ plverts (if (= pltyp "LWPOLYLINE") 2 3)))
-;		(if (vlax-curve-isClosed EnamePoly)
-;				(< plverts plints)
-;				(if (equal (vlax-curve-getStartPoint EnamePoly) (vlax-curve-getEndPoint EnamePoly) 1e-8); else - open
-;					(<= plverts plints)
-;					(<= plverts (1+ plints))
-;				)
-;		)
-;	)
-;	
-;	(defun CheckOffset (EnamePoly / LstVal Rtn Obj itm NvObj Check CheckObj)
-;	
-;		(setq LstVal (list 0.05 -0.05))
-;		(setq Rtn nil)
-;		(if EnamePoly
-;			(progn
-;				(setq Obj 	(vlax-ename->vla-object EnamePoly))
-;				(setq NvObj (length (safearray-value (variant-value (vla-get-Coordinates Obj)))))
-;				(foreach itm LstVal
-;					(if (= (type (setq Check (vl-catch-all-apply 'vla-offset (list Obj itm)))) 'variant)
-;						(DeleteObject (vlax-safearray->list (vlax-variant-value Check)))
-;						(setq Rtn T)
-;					)
-;				)
-;			)
-;		)
-;		Rtn
-;	)
-;	
-;	(if (and (not (CheckSelfIntersect Ename)) (not (CheckOffset Ename)))
-;		(setq Rtn nil)
-;		(setq Rtn T)
-;	)
-;	Rtn
-;)
-;
-;
 (defun CheckSelfIntersectShape (ename / LWP:_intersect LWP:_unique LWP:_pts
 										obj parts n i j closed tol
 										o1 o2 raw pts res)
@@ -2723,48 +2677,6 @@
 ;
 ;
 ;
-;(defun CheckOverlappingShape (EnameShape / ObjOffset EnameOffset Shape CheckZoom Ssel conta itm PointIntersect Rtn)
-;	
-;	(if EnameShape
-;		(progn
-;			(setq ObjOffset (nth 0 (vlax-safearray->list (vlax-variant-value (vla-Offset (vlax-ename->vla-object EnameShape) $ArrowArcDivision)))))
-;			
-;			(if (< (vla-get-area ObjOffset) (vla-get-area (vlax-ename->vla-object EnameShape)))
-;				(progn
-;					(vla-Delete ObjOffset)
-;					(setq Enameoffset (vlax-vla-object->ename (nth 0 (vlax-safearray->list (vlax-variant-value (vla-Offset (vlax-ename->vla-object EnameShape) (* $ArrowArcDivision -1.0)))))))
-;				)	
-;				(setq Enameoffset (vlax-vla-object->ename ObjOffset))
-;			)	
-;	
-;			(setq Shape (DiscretizeShape Enameoffset))
-;				
-;			(setq CheckZoom (VisibleEname Enameoffset))
-;				(vla-Delete (vlax-ename->vla-object Enameoffset))
-;				(setq Ssel (ssget "_CP" Shape $FilterList))
-;			(ZoomPrevius CheckZoom)			
-;	
-;			(if Ssel	
-;				(progn
-;					(setq conta 0)
-;					(repeat (sslength Ssel)
-;						(if (not (equal (ssname Ssel conta) EnameShape))
-;							(progn
-;								(setq PointIntersect (MainVla-IntersectWith EnameShape (ssname Ssel conta)))
-;								(if PointIntersect (setq Rtn (append Rtn (list PointIntersect))))
-;							)							
-;						)	
-;						(setq conta (1+ conta))
-;					)
-;				)
-;			)			
-;		)
-;	)
-;	Rtn
-;)
-;
-;
-;
 (defun CheckGroupList ( / GrLst itm itm1 Id Rc LstSubGrp LstCheck Dscpnt LstEname Rtn)
 	;	-1 = nessun grupo trovato
 	;	 0 = gruppi con contorni e attacchi non congruenti es. 1 controno + 1 attacco senza uscita / ingresso 
@@ -2883,28 +2795,6 @@
 ;
 ;
 ;
-(defun SselSelectShape ( / Ssel GrpLst LstEnameGroup itm TypShape Rtn)
-		(setq Ssel (ssget "_+.:E:S" (list (list -3 (list (strcat $RgpShape "," $RgpTiggerOn "," $RgpTiggerOff))))))
-		(if Ssel
-			(progn
-				(setq GrpLst (Gnames (ssname Ssel 0)))
-				(if GrpLst (setq LstEnameGroup (Genames (nth 0 GrpLst))))
-				(if LstEnameGroup
-					(foreach itm LstEnameGroup
-						;(vla-highlight (vlax-ename->vla-object (cdr itm)) :vlax-true)
-						(setq TypShape (cdr (nth 2 (nth 1 (assoc -3 (entget (cdr itm) (list "*")))))))
-						(if (= TypShape "CE")
-							(setq Rtn (cdr itm))
-						)
-					)
-				)	
-			)
-		)
-		Rtn
-)
-;
-;
-;
 (defun LoopSelectShape (/ GetSizeAperture GetEnameMember UnHighlight *error*
 						Loop ViewSizeApertura Gr Code Data EnameMember LstEname)
 
@@ -3014,60 +2904,6 @@
 		)
 	)
 )
-;
-;
-;
-;(defun SortAreaNearTo (LstEname Origin / PtCheck Loop Pos EnameTrigger PtCommon LstCheck LstRtn)
-;		
-;	(if (and LstEname Origin)
-;		(progn
-;			(setq PtCheck Origin)
-;	
-;			(while LstEname
-;				(setq Pos 0)
-;				(repeat (length LstEname)
-;			
-;					(setq EnameTrigger 	(GetEnameTriggerByEnameShape (nth Pos LstEname)))
-;					(setq PtCommon 		(GetCommonPointTrigger (nth 0 EnameTrigger) (nth 1 EnameTrigger)))
-;					(setq LstCheck 		(append LstCheck (list (list (distance PtCommon PtCheck) (nth Pos LstEname) PtCommon))))
-;					(setq Pos (1+ Pos))
-;				)
-;			
-;				(setq LstCheck 	(vl-sort LstCheck (function (lambda (e1 e2)  (< (car e1) (car e2))))))
-;				(setq PtCheck 	(caddr (car LstCheck)))
-;				(setq LstRtn 	(append LstRtn (list (cadr (car LstCheck)))))
-;				(setq LstEname  (vl-remove (cadr (car LstCheck)) LstEname))
-;				(setq LstCheck 	nil)
-;			)	
-;		)
-;	)
-;	LstRtn
-;)
-;
-;
-;
-;(defun SortAreaNearTo (LstEname Origin / PtCheck itm EnameTrigger PtCommon LstCheck LstRtn)
-;		
-;	(if (and LstEname Origin)
-;		(progn
-;			(setq PtCheck Origin)
-;			(foreach itm LstEname
-;				(setq EnameTrigger 	(GetEnameTriggerByEnameShape itm))
-;				(if (and (car EnameTrigger) (cadr EnameTrigger))
-;					(progn
-;						(setq PtCommon 		(GetCommonPointTrigger (nth 0 EnameTrigger) (nth 1 EnameTrigger)))
-;						(setq LstCheck 		(append LstCheck (list (list (distance (list (car PtCommon) (cadr PtCommon)) PtCheck) itm))))
-;					)
-;					(princ "\nManca attacco") 
-;				)
-;			)
-;			(foreach itm (vl-sort LstCheck (function (lambda (e1 e2)  (< (car e1) (car e2)))))
-;				(setq LstRtn (append LstRtn (list (cadr itm))))
-;			)	
-;		)
-;	)
-;	LstRtn
-;)
 ;
 ;
 ;
@@ -3192,50 +3028,6 @@
 						)
 			)
 			(setq Rtn (vl-sort LstPt Func))
-		)
-	)
-	Rtn
-)
-;
-;
-;
-(defun SelectShape (EnameShape / ExShape InShape TrShape Rtn LstGrp LstEname itm)
-
-	;GetTypeShape (EnameDummy / TypEnt Flag)
-	;
-	;ritorna :	-1 errore
-	;			0  non è un contorno trattato
-	;			1  è un controno esterno
-	;			2  è un contorno interno
-	;			3  è un attacco entra
-	;			4  è un attacco esci
-	(if EnameShape
-		(progn
-			
-			(setq LstGrp (gnames EnameShape))
-			(if LstGrp (setq LstEname (genames (nth 0 LstGrp))))
-			
-			(if LstEname
-				(progn
-					
-					(foreach itm LstEname
-						(if (= (GetTypeShape (cdr itm)) 1)
-							(setq ExShape (cdr itm))
-						)
-						(if (= (GetTypeShape (cdr itm)) 2)
-							(setq InShape (cons (cdr itm) InShape))
-						)
-						(if (or (= (GetTypeShape (cdr itm)) 3) (= (GetTypeShape (cdr itm)) 4))
-							(setq TrShape (cons (cdr itm) TrShape))
-						)
-					)
-					
-					(setq Rtn (ssadd))
-					(foreach itm (append (list ExShape) InShape TrShape (GetEnameHatchEasyCut))	
-						(ssadd itm Rtn)
-					)
-				)
-			)
 		)
 	)
 	Rtn

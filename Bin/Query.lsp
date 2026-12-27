@@ -887,6 +887,135 @@
 	Rtn
 )
 ;
+;
+;
+(defun SelectShape (EnameShape / ExShape InShape TrShape Rtn LstGrp LstEname itm)
+
+	;GetTypeShape (EnameDummy / TypEnt Flag)
+	;
+	;ritorna :	-1 errore
+	;			0  non è un contorno trattato
+	;			1  è un controno esterno
+	;			2  è un contorno interno
+	;			3  è un attacco entra
+	;			4  è un attacco esci
+	(if EnameShape
+		(progn
+			
+			(setq LstGrp (gnames EnameShape))
+			(if LstGrp (setq LstEname (genames (nth 0 LstGrp))))
+			
+			(if LstEname
+				(progn
+					
+					(foreach itm LstEname
+						(if (= (GetTypeShape (cdr itm)) 1)
+							(setq ExShape (cdr itm))
+						)
+						(if (= (GetTypeShape (cdr itm)) 2)
+							(setq InShape (cons (cdr itm) InShape))
+						)
+						(if (or (= (GetTypeShape (cdr itm)) 3) (= (GetTypeShape (cdr itm)) 4))
+							(setq TrShape (cons (cdr itm) TrShape))
+						)
+					)
+					
+					(setq Rtn (ssadd))
+					(foreach itm (append (list ExShape) InShape TrShape (GetEnameHatchEasyCut))	
+						(ssadd itm Rtn)
+					)
+				)
+			)
+		)
+	)
+	Rtn
+)
+;
+;
+;
+(defun SelectShapeByType (EnameShape LstType / ExShape InShape TrShapeIn TrShapeOut Rtn LstGrp LstEname Typ ent itm itm1)
+	;GetTypeShape (EnameDummy / TypEnt Flag)
+	;
+	;ritorna :	-1 errore
+	;			0  non è un contorno trattato
+	;			1  è un controno esterno
+	;			2  è un contorno interno
+	;			3  è un attacco entra
+	;			4  è un attacco esci
+	
+    ; GetTypeShape (EnameDummy / TypEnt Flag)
+    ; ritorna: -1 errore | 0 non trattato | 1 esterno | 2 interno | 3 attacco entra | 4 attacco esci
+    
+    (if (and EnameShape LstType)
+        (progn
+            (setq LstGrp (gnames EnameShape))
+            (if LstGrp 
+                (setq LstEname (genames (car LstGrp))) ; (car) è più idiomatico di (nth 0)
+            )
+            
+            (foreach itm LstEname
+                (setq ent (cdr itm))
+                (setq Typ (GetTypeShape ent))
+                (cond 
+                    ((= Typ 1) (setq ExShape    ent))
+                    ((= Typ 2) (setq InShape    (cons ent InShape)))
+                    ((= Typ 3) (setq TrShapeIn  (cons ent TrShapeIn)))
+                    ((= Typ 4) (setq TrShapeOut (cons ent TrShapeOut)))
+                )
+            )
+            
+            (if (or ExShape InShape TrShapeIn TrShapeOut)
+                (progn
+                    (setq Rtn (ssadd))
+                    (foreach itm LstType
+                        (cond
+                            ((and (= itm 1) ExShape)
+                                (ssadd ExShape Rtn)
+                            )
+                            ((= itm 2)
+                                (foreach itm1 InShape (ssadd itm1 Rtn))
+                            )
+                            ((= itm 3)
+                                (foreach itm1 TrShapeIn (ssadd itm1 Rtn))
+                            )
+                            ((= itm 4)
+                                (foreach itm1 TrShapeOut (ssadd itm1 Rtn))
+                            )
+                        )
+                    )
+                    ; Evita di restituire un Selection Set vuoto se il filtro non ha trovato nulla
+                    (if (= (sslength Rtn) 0)
+                        (setq Rtn nil)
+                    )
+                )
+            )
+        )
+    )
+    Rtn
+)
+;
+;
+;
+(defun SselSelectShape ( / Ssel GrpLst LstEnameGroup itm TypShape Rtn)
+		(setq Ssel (ssget "_+.:E:S" (list (list -3 (list (strcat $RgpShape "," $RgpTiggerOn "," $RgpTiggerOff))))))
+		(if Ssel
+			(progn
+				(setq GrpLst (Gnames (ssname Ssel 0)))
+				(if GrpLst (setq LstEnameGroup (Genames (nth 0 GrpLst))))
+				(if LstEnameGroup
+					(foreach itm LstEnameGroup
+						;(vla-highlight (vlax-ename->vla-object (cdr itm)) :vlax-true)
+						(setq TypShape (cdr (nth 2 (nth 1 (assoc -3 (entget (cdr itm) (list "*")))))))
+						(if (= TypShape "CE")
+							(setq Rtn (cdr itm))
+						)
+					)
+				)	
+			)
+		)
+		Rtn
+)
+;
 ; Fast Shape Query  ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ;
 (defun GetTypShape (EnameShape / Rtn)

@@ -52,7 +52,7 @@ namespace DeepNestLib
 
             Population = newpopulation;
         }
-        private PopulationItem NewPopulation(NestItem[] parts, bool first = false)
+        /* private PopulationItem NewPopulation(NestItem[] parts, bool first = false)
         {
             List<NFP> nfps = new List<NFP>();
             List<float> angles = new List<float>();
@@ -237,6 +237,107 @@ namespace DeepNestLib
                 Rotation = angles.ToArray(),
             };
         }
+        */
+        private PopulationItem NewPopulation(NestItem[] parts, bool first = false)
+        {
+            List<NFP> nfps = new List<NFP>();
+            List<float> angles = new List<float>();
+            List<NestItem> fogli = parts.Where(p => p.IsSheet).ToList();
+            int id = 0;
+
+            for (int i = 0; i < parts.Length; i++)
+            {
+                NestItem item = parts[i];
+                if (item.IsSheet) continue;
+
+                // aggiunge una copia del pezzo con l'angolo indicato
+                void Aggiungi(float angolo)
+                {
+                    NFP nfp = Nest.CloneTree(item.Polygon);
+                    nfp.Id = id++;
+                    nfp.source = i;
+                    nfps.Add(nfp);
+                    angles.Add(angolo);
+                }
+
+                // 1. rotazioni consentite
+                List<float> rotations;
+                switch (item.Rots)
+                {
+                    case EnabledRotations.BY_180:
+                        rotations = new List<float> { 0f, 180f };
+                        break;
+                    case EnabledRotations.BY_90:
+                        rotations = new List<float> { 0f, 90f, 180f, 270f };
+                        break;
+                    case EnabledRotations.PAVE_0_90:
+                        rotations = new List<float> { 0f, 90f };
+                        break;
+                    case EnabledRotations.ANY:
+                        float b = item.RotMinHeight;
+                        rotations = new List<float> { b, b + 90f, b + 180f, b + 270f };
+                        break;
+                    default: // NONE
+                        rotations = new List<float> { 0f };
+                        break;
+                }
+
+                // 2. tiene solo quelle con cui il pezzo entra in almeno una lamiera
+                List<float> valide = rotations
+                    .Where(r => fogli.Any(f => Entra(item.Polygon, r, f.Polygon)))
+                    .ToList();
+                if (valide.Count > 0) rotations = valide;
+
+                int count = rotations.Count;
+                int quantity = item.Quanity;
+
+                // 3. primo individuo, oppure 20%: stesso angolo per tutte le copie
+                if (first || Rnd.NextDouble() < 0.2)
+                {
+                    float angle = first ? rotations[0] : rotations[Rnd.Next(count)];
+                    for (int j = 0; j < quantity; j++) Aggiungi(angle);
+                    continue;
+                }
+
+                // 4. 20%: copie alternate a 180 gradi
+                if (item.Rots != EnabledRotations.NONE &&
+                    item.Rots != EnabledRotations.PAVE_0_90 &&
+                    Rnd.NextDouble() < 0.2)
+                {
+                    float angle = rotations[Rnd.Next(count)];
+                    float opposto = angle >= 180f ? angle - 180f : angle + 180f;
+                    for (int j = 0; j < quantity; j++) Aggiungi(j % 2 == 0 ? angle : opposto);
+                    continue;
+                }
+
+                // 5. altrimenti: angolo casuale per ogni copia
+                for (int j = 0; j < quantity; j++) Aggiungi(rotations[Rnd.Next(count)]);
+            }
+
+            // ordina per area decrescente
+            List<int> indices = Enumerable.Range(0, nfps.Count)
+                .OrderByDescending(k => Math.Abs(GeometryUtil.polygonArea(nfps[k])))
+                .ToList();
+
+            return new PopulationItem
+            {
+                placements = indices.Select(k => nfps[k]).ToList(),
+                Rotation = indices.Select(k => angles[k]).ToArray(),
+            };
+        }
+
+        private static bool Entra(NFP pezzo, float gradi, NFP foglio)
+        {
+            double a = gradi * Math.PI / 180.0, c = Math.Cos(a), s = Math.Sin(a);
+            var p = Enumerable.Range(0, pezzo.length).Select(k => pezzo[k]).ToList();
+            var f = Enumerable.Range(0, foglio.length).Select(k => foglio[k]).ToList();
+            var xs = p.Select(q => q.x * c - q.y * s).ToList();
+            var ys = p.Select(q => q.x * s + q.y * c).ToList();
+
+            return xs.Max() - xs.Min() <= f.Max(q => q.x) - f.Min(q => q.x) + 0.001
+                && ys.Max() - ys.Min() <= f.Max(q => q.y) - f.Min(q => q.y) + 0.001;
+        }
+
         private PopulationItem RandomWeightedIndividual(PopulationItem exclude = null)
         {
             List<PopulationItem> candidates = Population.Where(p => p != exclude).ToList();

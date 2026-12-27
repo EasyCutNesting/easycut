@@ -1,9 +1,9 @@
 (defun DxfNest:CreateNestingExpert (LstShape LstSheet 
 									FileDataShape FileDataSheet
 									FileConfigDxfNest	/ 	FileTmp Stream itm Num Nel SplitLst IdShape EnameShape IdGroupShape 
-															NumTorch OriginShape Ssel PosMessage SselCode FileNameDxf Rtn 
+															NumTorch OriginShape Ssel SselRect PosMessage SselCode FileNameDxf Rtn 
 															LstFileNameShape IdSheet EnameSheet HeightSheet 
-															NewEnameSheet LstFileNameSheet Error)
+															NewEnameSheet LstFileNameSheet Error TypSelect TypShape)
 
 
 
@@ -62,9 +62,19 @@
 				(vla-getboundingbox (vlax-ename->vla-object EnameShape) 'mnl 'mxl)
 				(setq OriginShape	(vlax-safearray->list mnl))
 				(ZoomEname EnameShape 20.0)
+				; ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+				(setq TypSelect		(list 1))
+				(setq TypShape         0)
 				
-				(setq Ssel 			(SelectShape EnameShape))
-						
+				(if (= TypShape 1)
+					(progn
+						(setq Ssel (TransformInRectShapeByType EnameShape TypSelect))
+						(setq SselRect Ssel) 
+					)
+					(setq Ssel (SelectShapeByType EnameShape TypSelect))
+					;(setq Ssel 			(SelectShape EnameShape))
+				)
+				; ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++		
 				(if Ssel
 					(progn
 						(if (setq PosMessage (DxfNest:PutPosLineMessageShape EnameShape))
@@ -107,6 +117,7 @@
 								)
 					
 								(DeleteSsel SselCode)
+								(if SselRect (DeleteSsel SselRect))
 								
 								(setq LstFileNameShape (append LstFileNameShape (list (list FileNameDxf (nth 5 SplitLst)))))
 							)

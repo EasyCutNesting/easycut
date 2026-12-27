@@ -2021,8 +2021,9 @@
 						)
 						(ssadd (vlax-vla-object->ename itm) NewSsel)
 					)
-					
+					;----------------------------------------------------------------------------
 					(command "_DxfOut" FileNameDxf "_Objects" NewSsel "" "_Version" "2007" "16")
+					;----------------------------------------------------------------------------
 					;(princ (strcat "\n Create File " FileNameDxf))
 					(foreach itm LstObject
 						(vla-Delete itm)

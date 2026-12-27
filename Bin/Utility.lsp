@@ -426,7 +426,6 @@
 	(re-draw LstEname 4)
 )
 ;
-;
 (defun LwVertices ( e )
 
 	(if (member (assoc 210 e) e)
@@ -774,6 +773,91 @@
 				)
 				(setq ContaV (1+ ContaV))
 			)
+		)
+	)
+	Rtn
+)
+;
+;
+;
+(defun GetRectVertices (Ename / Obj MinPt MaxPt P1 P3)
+	;; Input : Ename di un'entità grafica
+	;; Output: (BasSx BasDx AltoDx AltoSx) in WCS, antiorario, alla Z minima
+	;;         nil se l'ingombro non è calcolabile
+	(if (and (= (type Ename) 'ENAME)
+			 (entget Ename) ; nil se l'entità è stata cancellata
+			 (setq Obj (vlax-ename->vla-object Ename))
+			 (not (vl-catch-all-error-p (vl-catch-all-apply 'vla-GetBoundingBox (list Obj 'MinPt 'MaxPt))))
+		)
+		(progn
+			(setq 	P1 (vlax-safearray->list MinPt)
+					P3 (vlax-safearray->list MaxPt)
+			)
+			(list 	P1
+					(list (car P3) (cadr P1) (caddr P1))
+					(list (car P3) (cadr P3) (caddr P1))
+					(list (car P1) (cadr P3) (caddr P1)))
+		)
+	)
+)
+;
+;
+;
+(defun TransformInRectShapeByType (EnameShape LstType / MakeRect AddRect
+														ExShape InShape TrShapeIn TrShapeOut
+														Rtn LstGrp Ent Typ itm)	
+	; LstVert può contenere questi valori
+	;			1  è un controno esterno
+	;			2  è un contorno interno
+	;			3  è un attacco entra
+	;			4  è un attacco esci
+	; GetTypeShape (EnameDummy / TypEnt Flag)
+	
+	(defun MakeRect (Entity / Vert)
+		(if (setq Vert (GetRectVertices Entity))
+			(entmakex
+				(append
+					(list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity")
+						'(100 . "AcDbPolyline") '(90 . 4) '(70 . 1)
+						(cons 38 (caddr (car Vert))))
+						(mapcar '(lambda (p) (list 10 (car p) (cadr p))) Vert)
+				)
+			)
+		)
+	)
+	;
+	;
+	(defun AddRect (Entity / R)
+		(if (setq R (MakeRect Entity))
+			(ssadd R Rtn)
+		)
+	)
+	;
+	; Main
+	;
+	(if (and EnameShape LstType (setq LstGrp (gnames EnameShape)))
+		(progn
+			(foreach itm (genames (car LstGrp))
+				(setq Ent (cdr itm)
+					  Typ (GetTypeShape Ent)
+				)
+				(cond
+					((= Typ 1) (setq ExShape Ent))
+					((= Typ 2) (setq InShape (cons Ent InShape)))
+					((= Typ 3) (setq TrShapeIn (cons Ent TrShapeIn)))
+					((= Typ 4) (setq TrShapeOut (cons Ent TrShapeOut)))
+				)
+			)
+			(setq Rtn (ssadd))
+			(foreach itm LstType
+				(cond
+					((and (= itm 1) ExShape) (AddRect ExShape))
+					((= itm 2) (foreach e InShape (AddRect e)))
+					((= itm 3) (foreach e TrShapeIn (AddRect e)))
+					((= itm 4) (foreach e TrShapeOut (AddRect e)))
+				)
+			)
+			(if (= (sslength Rtn) 0) (setq Rtn nil))
 		)
 	)
 	Rtn
@@ -1543,7 +1627,53 @@
 )
 ;
 ; Progress Bar Tools ------------------
+;
 (defun StartProgressBar (Text Num / LoadAceUiProgress)
+	(cond
+		((not (null dos_about))
+			(StartProgressBarDosLib Text Num)
+		)
+		((boundp 'acet-ui-progress)
+			(StartProgressBarAcet Text Num)
+		)
+	)
+)
+;
+(defun UpDateProgressBar ()
+	(cond
+		((not (null dos_about))
+			(UpDateProgressBarDosLib)
+		)
+		((boundp 'acet-ui-progress)
+			(UpDateProgressBarAcet)
+		)
+	)
+)
+;
+(defun ClearProgressBar ()
+	(cond
+		((not (null dos_about))
+			(ClearProgressBarDosLib)
+		)
+		((boundp 'acet-ui-progress)
+			(ClearProgressBarAcet)
+		)
+	)
+)
+;
+(defun StartProgressBarDosLib (Text Num / LoadAceUiProgress)
+	(dos_getprogress "Attendere" Text Num)
+)
+;
+(defun UpDateProgressBarDosLib ()
+	(dos_getprogress -1)
+)
+;
+(defun ClearProgressBarDosLib ()
+	(dos_getprogress t)
+)
+;
+(defun StartProgressBarAcet (Text Num / LoadAceUiProgress)
 
 	(if (boundp 'acet-ui-progress)
 		(progn
@@ -1553,7 +1683,7 @@
 	)
 )
 ;
-(defun UpDateProgressBar ()
+(defun UpDateProgressBarAcet ()
 	(if (boundp 'acet-ui-progress)
 		(progn
 			(acet-ui-progress $ProgBar$)
@@ -1562,7 +1692,7 @@
 	)
 )
 ;
-(defun ClearProgressBar ()
+(defun ClearProgressBarAcet ()
 
 	(if (boundp 'acet-ui-progress)
 		(progn

@@ -33,6 +33,8 @@ namespace DXFnest
         NestEngine Engine = new NestEngine();
         bool ToRestart = false;
 
+        private ControlloPezzi controllo;
+
         private readonly Options _options;
         private readonly List<string> _files;
         // modificato 01/06/206 *********************************************************
@@ -63,8 +65,11 @@ namespace DXFnest
             sheetGrid.DataSource = Engine.SheetItems;
             partGrid.DataSource = Engine.PartItems;
             nestGrid.DataSource = Engine.NestItems;
-            
- 
+
+            //aggiunto 27/12/206 *********************************************************
+            optionsGrid.PropertyValueChanged += (s, ea) => ToRestart = true;
+            //fine  **********************************************************************
+
             IniEventsForm();
             string pathPart = Engine.Opts.DxfSourceShape;
             string pathSheet = Engine.Opts.DxfSourceSheet;
@@ -92,6 +97,8 @@ namespace DXFnest
                         UpdateLayersDialog();
                         Engine.LoadDxfs(files, NestEngine.LoadType.PART);
                     }
+
+
                 });
             });
 
@@ -654,6 +661,14 @@ namespace DXFnest
             {
                 Engine.RestartNest();
 
+                partGrid.Invalidate();
+                sheetGrid.Invalidate();
+                nestGrid.Invalidate();
+
+                // azzera il controllo pezzi, solo se la finestra è aperta
+                if (controllo != null && !controllo.IsDisposed)
+                    controllo.Aggiorna(Engine.PartItems);
+                
                 zoom = 1f;
                 viewOffsetX = 0f;
                 viewOffsetY = 0f;
@@ -872,6 +887,7 @@ namespace DXFnest
                                     this.BeginInvoke((MethodInvoker)(() =>
                                     {
                                         Engine.UpdateNestResults();
+                                        MostraControllo();
 
                                         partGrid.Invalidate();
                                         sheetGrid.Invalidate();
@@ -904,6 +920,8 @@ namespace DXFnest
                 }, token);
 
                 progressForm.ShowDialog(this);
+                MostraControllo();
+
                 cts.Dispose();
             };
 
@@ -1596,6 +1614,15 @@ namespace DXFnest
                               ControlStyles.OptimizedDoubleBuffer, true);
                 this.UpdateStyles();
             }
+        }
+        private void MostraControllo()
+        {
+            if (controllo == null || controllo.IsDisposed)
+            {
+                controllo = new ControlloPezzi();
+                controllo.Show(this);
+            }
+            controllo.Aggiorna(Engine.PartItems);
         }
     }
 
