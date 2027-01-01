@@ -1,4 +1,4 @@
-4.0.0 19 1516 2026-12-13 21:24:08
+4.0.0 19 1516 2026-12-27 18:52:19
 ------------------------------
 FILE COMPRESSI:
 ------------------------------
@@ -6,11 +6,11 @@ FILE COMPRESSI:
 7-Zip 26.00 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-02-12
 
 Scanning the drive:
-113 folders, 1516 files, 251229852 bytes (240 MiB)
+113 folders, 1516 files, 251354600 bytes (240 MiB)
 
 Creating archive: C:\Users\adl20\Desktop\EasyCutNesting Beta\Release\Output\4.0.0\EasyCut_4.0.0.zip
 
-Add new data to archive: 113 folders, 1516 files, 251229852 bytes (240 MiB)
+Add new data to archive: 113 folders, 1516 files, 251354600 bytes (240 MiB)
 
 + AI\FitPoly\FITPOLY.lsp
 + AI\ScrapSheet\SheetScrap01.lsp
@@ -1530,6 +1530,6 @@ Add new data to archive: 113 folders, 1516 files, 251229852 bytes (240 MiB)
 + Support\AcadDoc.lsp
 
 Files read from disk: 1516
-Archive size: 97222272 bytes (93 MiB)
+Archive size: 97249343 bytes (93 MiB)
 Volumes: 19
 Everything is Ok

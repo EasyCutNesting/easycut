@@ -910,6 +910,51 @@
 	)
 	;
 	(defun StartProgressBar (Text Num / LoadAceUiProgress)
+		(cond
+			((not (null dos_about))
+				(StartProgressBarDosLib Text Num)
+			)
+			((boundp 'acet-ui-progress)
+				(StartProgressBarAcet Text Num)
+			)
+		)
+	)
+	;
+	(defun UpDateProgressBar ()
+		(cond
+			((not (null dos_about))
+				(UpDateProgressBarDosLib)
+			)
+			((boundp 'acet-ui-progress)
+				(UpDateProgressBarAcet)
+			)
+		)
+	)
+	;
+	(defun ClearProgressBar ()
+		(cond
+			((not (null dos_about))
+				(ClearProgressBarDosLib)
+			)
+			((boundp 'acet-ui-progress)
+				(ClearProgressBarAcet)
+			)
+		)
+	)
+	;
+	(defun StartProgressBarDosLib (Text Num / LoadAceUiProgress)
+		(dos_getprogress "Attendere" Text Num)
+	)
+	;
+	(defun UpDateProgressBarDosLib ()
+		(dos_getprogress -1)
+	)
+	;
+	(defun ClearProgressBarDosLib ()
+		(dos_getprogress t)
+	)
+	;
+	(defun StartProgressBarAcet (Text Num / LoadAceUiProgress)
 
 		(if (boundp 'acet-ui-progress)
 			(progn
@@ -919,7 +964,7 @@
 		)
 	)
 	;
-	(defun UpDateProgressBar ()
+	(defun UpDateProgressBarAcet ()
 		(if (boundp 'acet-ui-progress)
 			(progn
 				(acet-ui-progress $ProgBar$)
@@ -928,7 +973,7 @@
 		)
 	)
 	;
-	(defun ClearProgressBar ()
+	(defun ClearProgressBarAcet ()
 
 		(if (boundp 'acet-ui-progress)
 			(progn

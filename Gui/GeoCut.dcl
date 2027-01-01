@@ -2181,6 +2181,9 @@ setupdxfimport:dialog {
 			:row {  :text{width=35; value="Carattere divisore CSV ";}
 					:edit_box {edit_width=15; fixed_width = true;  key="DivideCsv";}               
 			}
+			:row {  :text{width=35; value="Carattere divisore decimali ";}
+					:edit_box {edit_width=15; fixed_width = true;  key="DivideDec";}               
+			}
 		}
 	}
 	//ok_cancel;

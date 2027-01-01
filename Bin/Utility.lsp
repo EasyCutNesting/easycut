@@ -31,6 +31,16 @@
 ;	)
 ;)
 ;
+;
+;(TimeIt "TestReadFile"   '(TestReadFile))
+;
+(defun TimeIt (label fn / t0)
+	(setq t0 (getvar "MILLISECS"))
+	(setq TimeItRes (eval fn))
+	(princ (strcat "\n" label ": " (itoa (- (getvar "MILLISECS") t0)) " ms"))
+	TimeItRes
+)
+;
 (defun CheckFunctionLoad (CmdName)
 
 	; Check is loadad function

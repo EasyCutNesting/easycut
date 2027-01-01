@@ -105,6 +105,7 @@
 		(setq $MaxOpenPolyline				0.20)	; DXF import    Massima distanza apertura polilinea
 		(setq $CenterCirclePolyline 		0.05) 	; DXF import	Tolleranza per controllo centro LwPolyline
 		(setq $DivideCsv 					(vl-registry-read "HKEY_CURRENT_USER\\Control Panel\\International" "sList")) 	; DXF import Carattere divisore file CSV		
+		(setq $DivideDec 					(vl-registry-read "HKEY_CURRENT_USER\\Control Panel\\International" "sDecimal")); DXF import Carattere divisore decimali
 		;------------------------------------------------------------------------------------------------------------------------------------------------------
 		;	++ folders e files ++
 		;------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -415,6 +416,7 @@
 	(princ "\nMassima distanza apertura polilinea               $MaxOpenPolyline          -> " Stream) (princ $MaxOpenPolyline Stream)
 	(princ "\nTolleranza per controllo centro LwPolyline        $CenterCirclePolyline     -> " Stream) (princ $CenterCirclePolyline Stream)
 	(princ "\nCarattere divisore CSV                            $DivideCsv                -> " Stream) (princ $DivideCsv Stream)
+	(princ "\nCarattere divisore decimali                       $DivideDec                -> " Stream) (princ $DivideDec Stream)
 	(princ "\n;------------------------------------------------------------------------------------------------------------------------" Stream)
 	(princ "\n;                                               ++ folders e files ++                                                    " Stream)
 	(princ "\n;------------------------------------------------------------------------------------------------------------------------" Stream)
@@ -1087,6 +1089,7 @@
 	(princ (strcat (testo_a_sinistra (LM:rtos $MaxOpenPolyline          2 4) nc)  "| $MaxOpenPolyline          | Massima distanza apertura polilinea\n") Stream)
 	(princ (strcat (testo_a_sinistra (LM:rtos $CenterCirclePolyline     2 4) nc)  "| $CenterCirclePolyline     | Tolleranza per controllo centro LwPolyline\n") Stream)
 	(princ (strcat (testo_a_sinistra $DivideCsv nc)                               "| $DivideCsv                | Carattere divisore file Csv\n") Stream)
+	(princ (strcat (testo_a_sinistra $DivideDec nc)                               "| $DivideDec                | Carattere divisore decimali\n") Stream)
 	(princ ";------------------------------------------------------------------------------------------------------------------------------------------------------\n" Stream)
 	(princ ";   ++ folders e files ++\n" Stream)
 	(princ ";------------------------------------------------------------------------------------------------------------------------------------------------------\n" Stream)
@@ -1298,6 +1301,7 @@
 		(set_tile "MaxOpenPolyline" 		  	(LM:rtos $MaxOpenPolyline 			2 4))
 		(set_tile "CenterCirclePolyline" 	  	(LM:rtos $CenterCirclePolyline 		2 4))
 		(set_tile "DivideCsv" 	  				$DivideCsv)
+		(set_tile "DivideDec" 	  				$DivideDec)
 		
 		(if (not $Overlapp) (ChangeMode 1))
 
@@ -1314,11 +1318,12 @@
 		(setq $MaxOpenPolyline				0.20)
 		(setq $CenterCirclePolyline 		0.05)
 		(setq $DivideCsv 					(vl-registry-read "HKEY_CURRENT_USER\\Control Panel\\International" "sList"))
+		(setq $DivideDec 					(vl-registry-read "HKEY_CURRENT_USER\\Control Panel\\International" "sDecimal")); DXF import Carattere divisore decimali
 		(LoadSetupDxfImportDcl)
 	)
 	;
 	(defun GetDataImportDxfDcl (/ OverlappAcuracyCenter OverlappAcuracyRadius OverlappAcuracyPoint OverlappAcuracyCollinear
-								  OverlappAcuracyAngleArc RemoveAmbiguosLength MaxOpenPolyline CenterCirclePolyline DivideCsv Rtn)
+								  OverlappAcuracyAngleArc RemoveAmbiguosLength MaxOpenPolyline CenterCirclePolyline DivideCsv DivideDec Rtn)
 
 
 		(if (= (get_tile "OkRemove"  ) "1") (setq $DxfRemoveSingleObject T) (setq $DxfRemoveSingleObject nil))
@@ -1336,9 +1341,10 @@
 		(setq MaxOpenPolyline			(get_tile "MaxOpenPolyline"))
 		(setq CenterCirclePolyline		(get_tile "CenterCirclePolyline"))
 		(setq DivideCsv					(get_tile "DivideCsv"))
+		(setq DivideDec					(get_tile "DivideDec"))
 
 		(setq Rtn (CkeckDataDcl (list OverlappAcuracyCenter OverlappAcuracyRadius OverlappAcuracyPoint OverlappAcuracyCollinear
-									  OverlappAcuracyAngleArc RemoveAmbiguosLength MaxOpenPolyline CenterCirclePolyline DivideCsv)))
+									  OverlappAcuracyAngleArc RemoveAmbiguosLength MaxOpenPolyline CenterCirclePolyline DivideCsv DivideDec)))
 		
 		(if Rtn
 			(progn
@@ -1351,6 +1357,7 @@
 				(setq $MaxOpenPolyline			(atof MaxOpenPolyline))
 				(setq $CenterCirclePolyline		(atof CenterCirclePolyline))
 				(setq $DivideCsv				DivideCsv)
+				(setq $DivideDec				DivideDec)
 				(SaveSetupEasyCut (strcat SetupPathEasyCut$ SetupFileEasyCut$) "\nconfigurazione salvata        -> ")
 			)
 		)

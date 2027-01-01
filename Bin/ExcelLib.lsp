@@ -724,8 +724,9 @@
 (defun UpDateQuantityImportDxf (FileXls Sheet LstColumns TypeValue / CheckUniqValue BuildTab
 																	 Tab NewTab SselBom LstBom itm obj
 																	 NameShape Record Order Phase Qta Tk Mat)
-
-	; es (UpDateQuantityImportDxf "C:\\Users\\adl20\\Desktop\\EasyCutNesting Beta\\Test\\MergeInfo.xlsx" "Foglio1" '("A" "B" "C" "D" "E" "F") '("STR" "STR" "STR" "INT" "REAL" "STR"))
+	;																												Order   Phase  Name  Qta   Tk     Mat
+	; es (UpDateQuantityImportDxf "C:\\Users\\adl20\\Desktop\\EasyCutNesting Beta\\Test\\MergeInfo.xlsx" "Foglio1" '("A"     "B"   "C"   "D"   "E"    "F") 
+	;																												'("STR" "STR" "STR" "INT" "REAL" "STR"))
 	; LstColumns	TypeValue
 	; A Order		Str
 	; B Phase		Str
@@ -1160,10 +1161,9 @@
 )
 ;
 ;
-(defun PollingExcelFile02 (FileName Secs Dbg ReadSpec /
-                         BookStillOpen ReadOpenBook
-                         FileT0 Now TimeStart Result Res Sv Changed Ans tmp
-                         BookName BookOpen Gone ErrCnt SawDirty SavedOnce Done)
+(defun PollingExcelFile02 (FileName Secs Dbg ReadSpec /  BookStillOpen ReadOpenBook
+                                                         FileT0 Now TimeStart Result Res Sv Changed Ans tmp
+                                                         BookName BookOpen Gone ErrCnt SawDirty SavedOnce Done)
 
 	;; Ritorna: "SAVED" "CLOSED" "TIMEOUT" "CANCEL" "NOTFOUND" "OPENERR"
 	;; WatchData$ = ultima lettura del file SALVATO (valida se SavedOnce / "SAVED")
@@ -1240,6 +1240,7 @@
 					(setq Gone 0 ErrCnt 0 Done nil SawDirty nil SavedOnce nil)
 					(princ "\nSalva in Excel (Ctrl+S) e chiudi il file. ESC in AutoCAD per annullare.")
 					(while (not Done)
+					
 						;(setq Res (vl-catch-all-apply '(lambda () (command "_.delay" 500) T)))
 						;(setq Res (vl-catch-all-apply '(lambda () (dos_pause 1) T)))
 						
@@ -1436,14 +1437,12 @@
           (setq res
             (vl-catch-all-apply
               '(lambda ()
-                 (if (member "Foglio1" (GetListSheet))
-                   (progn
+					(if (member "Foglio1" (GetListSheet))
+					(progn
                      (ActiveSheet "Foglio1")
 					 (setq Tabella (ReadColumns '("A" "B" "C") '("STR" "STR" "STR") 1))
-                     ;(GetCell "B4")
-                     ;(PrintExcelValue)
-                   )
-                   (princ "\nFoglio1 non trovato.")
+                    )
+                    (princ "\nFoglio1 non trovato.")
                  )
                )
             )
@@ -1459,7 +1458,6 @@
   )
   (princ)
 )
-
 ;
 ;
 (defun TestPollingExcel ()
@@ -1489,3 +1487,4 @@
   )
   (princ)
 )
+;

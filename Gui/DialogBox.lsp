@@ -807,18 +807,32 @@
 				(write-line "                                                          color = -15;"															Des)
 				(write-line "                                                  }"																				Des)
 				(write-line "                             }"																									Des)
+				; --------------------------------------------------------------------------------------------------
+				(write-line "                             ModificaDaExcel;"                                                                                     Des)
 				(write-line "             }"																													Des)
 				(write-line "           }"																														Des)
 				; --------------------------------------------------------------------------------------------------
-				(write-line "           Selezionatutto_Modifica_Lista_Esci;"	Des)
-				(write-line "       }"										Des)
+				(write-line "           Selezionatutto_Modifica_Lista_Esci;"																					Des)
+				(write-line "       }"																															Des)
 				; --------------------------------------------------------------------------------------------------
 				
-				(write-line "selectall_mybutton : retirement_button {label= \"Seleziona tutto\";key= \"selectall\";}"				Des)
-				(write-line "modified_mybutton  : retirement_button {label= \"Modifica\";       key= \"modified\";}"				Des)
-				(write-line "list_mybutton      : retirement_button {label= \"List\";           key= \"list\";}"				    Des)
-				;(write-line "ok_mybutton        : retirement_button {label= \"Ok\";             key= \"ok\";}"	                    Des)
-				(write-line "exit_mybutton      : retirement_button {label= \"Esci\";           key= \"cancel\";is_cancel= true;}"	Des)
+				(write-line "selectall_mybutton    : retirement_button {label= \"Seleziona tutto\";   		key= \"selectall\";}"				Des)
+				(write-line "modified_mybutton     : retirement_button {label= \"Modifica\";          		key= \"modified\";}"				Des)
+				(write-line "openexcel_mybutton    : retirement_button {label= \"Genera lista CSV\";       	key= \"openexcellist\";}"			Des)
+				(write-line "updateexcel_mybutton  : retirement_button {label= \"Aggiorna da lista CSV\";  	key= \"updateexcellist\";}"			Des)
+				(write-line "list_mybutton         : retirement_button {label= \"Lista Html\";        		key= \"list\";}"				    Des)
+				(write-line "exit_mybutton         : retirement_button {label= \"Esci\";              		key= \"cancel\";is_cancel= true;}"	Des)
+
+				(write-line "ModificaDaExcel : column {"   						Des)
+				(write-line "               :row {fixed_width = true;"   		Des)
+				(write-line "                     alignment = centered;"   		Des)
+				(write-line "                     openexcel_mybutton;"   		Des)
+				(write-line "                     :spacer { width = 2; }"   	Des)
+				(write-line "                     updateexcel_mybutton;"  		Des)
+				(write-line "              }"   								Des)
+				(write-line "}"    												Des)				
+
+
 				(write-line "Selezionatutto_Modifica_Lista_Esci : column {"   	Des)
 				(write-line "               :row {fixed_width = true;"   		Des)
 				(write-line "                     alignment = centered;"   		Des)
@@ -827,8 +841,6 @@
 				(write-line "                     modified_mybutton;"   		Des)
 				(write-line "                     :spacer { width = 2; }"   	Des)
 				(write-line "                     list_mybutton;"   			Des)
-				;(write-line "                     :spacer { width = 2; }"   	Des)
-				;(write-line "                     ok_mybutton;"   		    	Des)
 				(write-line "                     :spacer { width = 2; }"   	Des)
 				(write-line "                     exit_mybutton;"   			Des)
 				(write-line "              }"   								Des)
@@ -1550,14 +1562,17 @@
 
 )
 ;
-(defun GuiSelPiecesShapeReduce (LstTableNesting / 	MakeFileXls
-													CheckList
+(defun GuiSelPiecesShapeReduce (LstTableNesting / 	MakeFileXls MakeFileCsv CheckOpenFile ReadCsv
+
+													CheckList 
+													FileNameCsv$
 													LstVarBool$
 													LstVarActive$
 												
 													LstTypeValue$
 													LstSort$
 													LstTableFiltered$
+													LstPutRead
 													LstButtonKey
 													LstDimButton
 													LstModeData
@@ -1578,9 +1593,9 @@
 
 		;	LstTableFiltered
 		;	(("508549369" "-" "-" "VARF01651TCAS128-316" "0" "0" "584.3" "822" "-") 
-		;	("904877764" "-" "-" "VARF01651CCAS126-316" "0" "0" "600.4" "822" "-") 
-		;	("408907606" "-" "-" "VARF01651APDC118-316" "0" "0" "824" "133" "-") 
-		;	("030766914" "-" "-" "VARF01651AADC117-316" "0" "0" "824" "133" "-")) 
+		;	 ("904877764" "-" "-" "VARF01651CCAS126-316" "0" "0" "600.4" "822" "-") 
+		;	 ("408907606" "-" "-" "VARF01651APDC118-316" "0" "0" "824" "133" "-") 
+		;	 ("030766914" "-" "-" "VARF01651AADC117-316" "0" "0" "824" "133" "-")) 
 		
 		;	LstNth
 		;	("0" "1" "2" "3") 
@@ -1713,13 +1728,154 @@
 		(if Ok FileName)
 	)
 	;
+	(defun MakeFileCsv (LstTableFiltered LstNth LstButtonKey LstTypeValue / LstShapeToLstSelected NormalizeValue
+																			LstTypeValue LstSelect LstRebuilt FileName DivideDec itm Stream)
+		;	LstTableFiltered
+		;	(("508549369" "-" "-" "VARF01651TCAS128-316" "0" "0" "584.3" "822" "-") 
+		;	 ("904877764" "-" "-" "VARF01651CCAS126-316" "0" "0" "600.4" "822" "-") 
+		;	 ("408907606" "-" "-" "VARF01651APDC118-316" "0" "0" "824" "133" "-") 
+		;	 ("030766914" "-" "-" "VARF01651AADC117-316" "0" "0" "824" "133" "-")) 
+		
+		;	LstNth
+		;	("0" "1" "2" "3") 
+		
+		;	LstButtonKey
+		;	("Id" "Commessa" "Fase" "Nome" "Quantita" "Spessore" "Lunghezza" "Larghezza" "Materiale") 
+		
+		;	LstTypeValue
+		;	("int" "str" "str" "str" "int" "real" "real" "real" "str")
+		;
+		(defun LstShapeToLstSelected (LstShape LstNth / itm NewRow LstSelected)
+			(foreach itm LstNth
+				(setq NewRow (append (nth (atoi itm) LstShape)))
+				(setq LstSelected (append LstSelected (list NewRow)))
+			)
+		)
+		;
+		(defun NormalizeValue (Value Typ)
+		
+			;; Converte Value nel tipo richiesto: "Str", "Real", "Int" (non distingue maiuscole)
+			;; nil e stringhe vuote restano nil; tipo non riconosciuto = valore invariato.
+			;(NormalizeValue "1,5" "Real")    ; -> 1.5
+			;(NormalizeValue 5 "Real")        ; -> 5.0
+			;(NormalizeValue 5.7 "Int")       ; -> 6
+			;(NormalizeValue "12" "Int")      ; -> 12
+			;(NormalizeValue 100.0 "Str")     ; -> ="100"
+			;(NormalizeValue "" "Real")       ; -> nil
+			;(NormalizeValue nil "Int")       ; -> nil
+
+			(cond
+				;; niente da convertire
+				((or (null Value) (null Typ)) Value)
+				((and (= (type Value) 'STR) (= (vl-string-trim " " Value) "")) nil)
+
+				;; testo
+				((= (strcase Typ) "STR")
+					(cond
+						((= (type Value) 'STR)  Value)
+						((= (type Value) 'INT)  (itoa Value))
+						((= (type Value) 'REAL) (rtos Value 2 8))
+						(T (vl-princ-to-string Value))))
+
+				;; reale
+				((= (strcase Typ) "REAL")
+					(cond
+						((= (type Value) 'REAL) Value)
+						((= (type Value) 'INT)  (float Value))
+						((= (type Value) 'STR)
+							(atof (vl-string-translate "," "." (vl-string-trim " " Value)))
+						)
+						(T nil)
+					)
+				)
+
+				;; intero
+				((= (strcase Typ) "INT")
+					(cond
+						((= (type Value) 'INT)  Value)
+						((= (type Value) 'REAL) (fix (+ Value (if (minusp Value) -0.5 0.5))))
+						((= (type Value) 'STR)  (atoi (vl-string-trim " " Value)))
+						(T nil)
+					)
+				)
+
+				(T Value)
+			)
+		)
+		;
+		(defun DivideDec (StringData)
+			(vl-string-subst $DivideDec "." StringData)
+		)
+		;
+		; Main ++++++++++++++
+		;
+		(setq LstTypeValue (cons "str" (cdr LstTypeValue))) ; sostituiso int con str dell'indice ID
+		(setq LstSelect    (LstShapeToLstSelected LstTableFiltered LstNth))
+		(setq LstRebuilt   (list LstButtonKey))
+		(setq FileName     (vl-filename-mktemp nil nil ".csv"))
+		(foreach itm LstSelect
+			(setq LstRebuilt (cons (list
+										(strcat "=\"" (NormalizeValue (nth 0 itm) "str") "\"")
+										(strcat "=\"" (NormalizeValue (nth 1 itm) "str") "\"")
+										(strcat "=\"" (NormalizeValue (nth 2 itm) "str") "\"")
+										(strcat "=\"" (NormalizeValue (nth 3 itm) "str") "\"")
+										(NormalizeValue (nth 4 itm) "str")
+										(NormalizeValue (nth 5 itm) "str")
+										(DivideDec (NormalizeValue (nth 6 itm) "str"))
+										(DivideDec (NormalizeValue (nth 7 itm) "str"))
+										(strcat "=\"" (NormalizeValue (nth 8 itm) "str") "\"")
+									) LstRebuilt)
+			)
+		)
+		(setq LstRebuilt (reverse LstRebuilt)) 
+		(setq Stream (open FileName "w"))
+		(if Stream
+			(progn 
+				(foreach itm LstRebuilt
+					(write-line (LM:lst->str itm $DivideCsv) Stream)
+				)
+				(close Stream)
+			)
+		)
+		FileName
+	)
+	;
+	(defun CheckOpenFile (FileName)
+		(if (setq fullpath (findfile FileName))
+			(if (setq f (open fullpath "a"))
+				(progn 
+					(close f) 
+					nil
+				) ; libero
+				T ; bloccato / in uso
+			)
+			nil ; il file non esiste
+		)	
+	)
+	;
+	(defun ReadCsv (FileName / Stream str LstSplit LstRtn)
+		(if (setq Stream (open FileName "r"))
+			(progn
+				(while (setq str (read-line Stream))
+					(setq LstSplit (SpliTxt Str $DivideCsv))
+					(setq LstSplit (LM:SubstNth (vl-string-subst "." $DivideDec (nth 5 LstSplit)) 5 LstSplit))
+					(setq LstSplit (LM:SubstNth (vl-string-subst "." $DivideDec (nth 6 LstSplit)) 6 LstSplit))
+					(setq LstSplit (LM:SubstNth (vl-string-subst "." $DivideDec (nth 7 LstSplit)) 7 LstSplit))
+					(setq LstRtn   (cons LstSplit LstRtn))
+				)
+				(close des)
+			)
+		)
+		(reverse LstRtn)
+	)
+	;
 	; Main
 	;
 	; Set Var ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 	(if (null Excel$)
 		(setq Excel$
 			(cond
-				((not (IsExcelInstalled)) "-1")      ; non installato
+				((not (IsExcelInstalled)) "-1")     ; non installato
 				((TestExcel))                       ; versione, es. "16.0"
 				(T "-2")							; installato ma non risponde
 			)
@@ -1786,7 +1942,6 @@
 	(action_tile "box_info" (vl-prin1-to-string '(if (= $reason 4)
 													(progn
 														(setq LstNth (list $value))
-														;(setq LstTableFiltered$ (Dialog01ModifiedLstShape LstTableFiltered$ LstNth))
 														(setq LstTableFiltered$ (Dialog01ModifiedLstShape LstTableFiltered$ LstNth 
 																										  LstButtonKey LstTypeValue$ LstDimButton 
 																										  LstModeData))														
@@ -1797,33 +1952,54 @@
 														(Dialog01PutSelectBoxList "box_info" LstNth)
 													)
 												  )))
-	
-	(action_tile "modified"	(vl-prin1-to-string '(if (/= (get_tile "box_info") "")
-													(progn
-														(setq LstNth (LM:str->lst (get_tile "box_info") " "))
-														(if (and (/= Excel$ "-1") (/= Excel$ "-2"))
+
+
+	(action_tile	"openexcellist"	(vl-prin1-to-string	'(if (/= (get_tile "box_info") "")
 															(progn
-																(if (setq FileName (MakeFileXls LstTableFiltered$ LstNth LstButtonKey LstTypeValue$))
-																	(progn
-																		(setq LstPutRead (list FileName
-																								"InfoShape" 
-																								'("A" "B" "C" "D" "E" "F" "G" "H" "I")
-																								;'("STR" "STR" "STR" "STR" "INT" "REAL" "REAL" "REAL" "STR") 
-																								'("STR" "STR" "STR" "STR" "STR" "STR" "STR" "STR" "STR") 
-																								1
-																						)
+																(setq LstNth (LM:str->lst (get_tile "box_info") " "))
+																(if (and (/= Excel$ "-1") (/= Excel$ "-2"))
+																	(if (not FileNameCsv$)
+																		(if (setq FileNameCsv$ (MakeFileCsv LstTableFiltered$ LstNth LstButtonKey LstTypeValue$))
+																			(LM:Open FileNameCsv$)
 																		)
-																		(setq LstTableFiltered$ (cdr (ReadPollingExcel LstPutRead nil)))
-																		
+																		(LM:popup "avvertimento" "Il file e' aperto" (+ 0 64 4096))
 																	)
 																)
 															)
-															(progn
-																(setq LstTableFiltered$ (Dialog01ModifiedLstShape LstTableFiltered$ LstNth 
-																												  LstButtonKey LstTypeValue$ LstDimButton 
-																												  LstModeData))														
+															(alert "Nessun contorno selezionato")
+														)))
+														
+;
+	(action_tile	"updateexcellist"	(vl-prin1-to-string	'(if FileNameCsv$
+																(progn 
+																	(if (CheckOpenFile FileNameCsv$)
+																		(LM:popup "avvertimento" "Il file e' aperto" (+ 0 64 4096))
+																		(progn
+																			(if (setq LstPutRead (cdr (ReadCsv FileNameCsv$)))
+																				(progn
+																					(setq LstTableFiltered$ LstPutRead)
+																					(Dialog01LoadTable (Dialog01FormatTableNesting LstTableFiltered$) nil)
+																					(Dialog01UpDateInfoShape LstTableFiltered$)
+																					(setq LstTableNesting$ (Dialog01UpLstTableNesting LstTableNesting$ LstTableFiltered$))
+																					(set_tile "box_info" "")
+																					(Dialog01PutSelectBoxList "box_info" LstNth)
+																				)
+																			)
+																			(setq FileNameCsv$ nil)
+																		)
+																	)
+																	
+																)
+																(LM:popup "avvertimento" "Non puoi aggiornare la lista" (+ 0 48 4096))
 															)
-														)
+										))
+
+	(action_tile "modified"	(vl-prin1-to-string '(if (/= (get_tile "box_info") "")
+													(progn
+														(setq LstNth (LM:str->lst (get_tile "box_info") " "))
+														(setq LstTableFiltered$ (Dialog01ModifiedLstShape LstTableFiltered$ LstNth 
+																										  LstButtonKey LstTypeValue$ LstDimButton 
+																										  LstModeData))														
 														(Dialog01LoadTable (Dialog01FormatTableNesting LstTableFiltered$) nil)
 														(Dialog01UpDateInfoShape LstTableFiltered$)
 														(setq LstTableNesting$ (Dialog01UpLstTableNesting LstTableNesting$ LstTableFiltered$))
